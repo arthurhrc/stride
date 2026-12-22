@@ -9,7 +9,7 @@ const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
 const gabarito = Gabarito({ subsets: ["latin"], variable: "--font-gabarito" });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://stride-orpin-ten.vercel.app"),
+  metadataBase: new URL("https://stride.arthurcarvalho.dev"),
   openGraph: { type: "website", locale: "pt_BR", siteName: "Stride" },
   twitter: { card: "summary_large_image" },
   title: { default: "Stride: gestão ágil para times", template: "%s · Stride" },

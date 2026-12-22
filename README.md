@@ -2,7 +2,7 @@
 
 Gestão de projetos em que cada time usa o próprio método: Kanban, Scrum, OKR, Business Canvas ou Retrospectiva.
 
-**[Testar agora](https://stride-orpin-ten.vercel.app/demo)**: abre um workspace só seu, já com exemplos, sem cadastro. Ele expira em 24 horas.
+**[Testar agora](https://stride.arthurcarvalho.dev/demo)**: abre um workspace só seu, já com exemplos, sem cadastro. Ele expira em 24 horas.
 
 ![Quadro Kanban com tarefas em quatro colunas](public/telas/kanban.png)
 
@@ -70,4 +70,4 @@ yarn test              # usa o banco local de TEST_DATABASE_URL, apagado a cada 
 
 ---
 
-Projeto de [Arthur Carvalho](https://arthurhrc.vercel.app).
+Projeto de [Arthur Carvalho](https://arthurcarvalho.dev).
