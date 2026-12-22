@@ -4,7 +4,7 @@
 
 Plataforma de gestão de projetos moderna com suporte a múltiplas metodologias ágeis, Kanban drag & drop, múltiplas vistas e colaboração em equipe.
 
-**Demo ao vivo:** [stride-agile.vercel.app](https://stride-agile.vercel.app)
+**Demo ao vivo:** [stride-orpin-ten.vercel.app](https://stride-orpin-ten.vercel.app)
 
 ## Metodologias suportadas
 
