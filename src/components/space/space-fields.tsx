@@ -39,7 +39,7 @@ export function SpaceFields({ values, onChange }: Props) {
               onClick={() => onChange({ icon })}
               className={cn(
                 "h-10 w-10 rounded-lg text-lg hover:bg-gray-100 dark:hover:bg-gray-800",
-                values.icon === icon && "bg-violet-50 ring-2 ring-violet-500 dark:bg-violet-900/30"
+                values.icon === icon && "bg-brand/8 ring-2 ring-brand"
               )}
             >
               {icon}
@@ -51,7 +51,7 @@ export function SpaceFields({ values, onChange }: Props) {
       <fieldset>
         <legend className={legendClass}>Metodologia</legend>
         <div className="flex flex-col gap-1.5">
-          {METHODOLOGIES.map(({ type, emoji, label, desc }) => {
+          {METHODOLOGIES.map(({ type, label, desc, surface }) => {
             const selected = values.methodologyType === type;
             return (
               <button
@@ -62,11 +62,11 @@ export function SpaceFields({ values, onChange }: Props) {
                 className={cn(
                   "flex items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors",
                   selected
-                    ? "border-violet-400 bg-violet-50 dark:border-violet-600 dark:bg-violet-900/20"
+                    ? "border-brand bg-brand/8"
                     : "border-gray-200 hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
                 )}
               >
-                <span className="text-lg">{emoji}</span>
+                <span className={cn("h-8 w-8 shrink-0 rounded-lg", surface)} />
                 <span>
                   <span className="block text-sm font-medium text-gray-800 dark:text-gray-100">{label}</span>
                   <span className="block text-xs text-gray-500 dark:text-gray-400">{desc}</span>

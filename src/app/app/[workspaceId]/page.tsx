@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { isDemoEmail } from "@/lib/demo";
 import { prisma } from "@/lib/prisma";
 import { AutoOpenCreate } from "@/components/sidebar/auto-open-create";
 import { getMethodology } from "@/lib/methodologies";
@@ -63,14 +64,14 @@ export default async function WorkspaceHomePage({ params, searchParams }: Props)
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {workspace.spaces.map((space) => (
           <Link key={space.id} href={`/app/${workspaceId}/${space.id}`}
-            className="group block rounded-xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 shadow-sm hover:shadow-md hover:border-violet-200 dark:hover:border-violet-700 transition-all">
+            className={`group flex min-h-36 flex-col justify-between rounded-3xl p-5 text-gray-900 transition-transform hover:-translate-y-0.5 dark:text-gray-100 ${getMethodology(space.methodologyType).surface}`}>
             <div className="flex items-center gap-3 mb-3">
               <span className="text-2xl">{space.icon}</span>
               <div>
-                <p className="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-violet-700 dark:group-hover:text-violet-300 transition-colors">{space.name}</p>
+                <p className="font-display text-xl font-bold">{space.name}</p>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+            <div className="flex items-center gap-1.5 text-sm font-medium">
               {getMethodology(space.methodologyType).label}
             </div>
           </Link>
@@ -78,14 +79,14 @@ export default async function WorkspaceHomePage({ params, searchParams }: Props)
         {totalSpaces === 0 && (
           <p className="text-sm text-gray-500 dark:text-gray-400">
             Nenhum espaço ainda.{" "}
-            <Link href={`/app/${workspaceId}/welcome`} className="font-medium text-violet-600 hover:underline dark:text-violet-400">
+            <Link href={`/app/${workspaceId}/welcome`} className="font-medium text-brand hover:underline">
               Escolher uma metodologia
             </Link>
           </p>
         )}
       </div>
 
-      <MembersSection workspaceId={workspace.id} currentUserId={session.user.id} members={workspace.members} />
+      <MembersSection workspaceId={workspace.id} currentUserId={session.user.id} canInvite={!isDemoEmail(session.user.email)} members={workspace.members} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, ChevronDown, ChevronRight, Target, Trash2 } from "lucide-react";
+import { Plus, ChevronDown, ChevronRight, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
@@ -20,7 +20,7 @@ const STATUS_CONFIG = {
   on_track: { label: "No prazo", color: "bg-emerald-100 text-emerald-700" },
   at_risk: { label: "Em risco", color: "bg-amber-100 text-amber-700" },
   off_track: { label: "Atrasado", color: "bg-red-100 text-red-700" },
-  done: { label: "Concluído", color: "bg-violet-100 text-violet-700" },
+  done: { label: "Concluído", color: "bg-brand/8 text-brand" },
 };
 
 function krProgress({ current, target }: KeyResultData) {
@@ -45,7 +45,7 @@ function ProgressBar({ value, color }: { value: number; color?: string }) {
     <div className="h-2 w-full rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
       <div
         className="h-full rounded-full transition-all duration-300"
-        style={{ width: `${value}%`, backgroundColor: color || "#6366f1" }}
+        style={{ width: `${value}%`, backgroundColor: color || "var(--brand)" }}
       />
     </div>
   );
@@ -106,14 +106,14 @@ function KeyResultRow({
                 autoFocus
               />
             ) : (
-              <button onClick={() => setEditing(true)} aria-label={`Atualizar ${kr.title}`} className="min-h-9 hover:text-violet-600 sm:min-h-0">
+              <button onClick={() => setEditing(true)} aria-label={`Atualizar ${kr.title}`} className="min-h-9 hover:text-brand sm:min-h-0">
                 {formatNumber(kr.current)}/{formatNumber(kr.target)}{kr.unit}
               </button>
             )}
           </span>
         </div>
       </div>
-      <button onClick={deleteKr} aria-label={`Excluir ${kr.title}`} className="flex h-10 w-8 items-center justify-center text-gray-400 hover:text-red-500 transition-opacity md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100">
+      <button onClick={deleteKr} aria-label={`Excluir ${kr.title}`} className="flex h-10 w-8 items-center justify-center text-gray-500 dark:text-gray-400 hover:text-red-500 transition-opacity md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100">
         <Trash2 className="h-3.5 w-3.5" />
       </button>
     </div>
@@ -180,17 +180,15 @@ function ObjectiveCard({
   }
 
   return (
-    <div className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-sm overflow-hidden">
+    <div className="rounded-2xl bg-white dark:bg-gray-800 overflow-hidden">
       <div className="flex items-center gap-3 px-4 py-3">
-        <button onClick={() => setExpanded((e) => !e)} aria-label={expanded ? "Recolher" : "Expandir"} aria-expanded={expanded} className="flex h-10 w-6 items-center justify-center text-gray-400 hover:text-gray-600 shrink-0">
+        <button onClick={() => setExpanded((e) => !e)} aria-label={expanded ? "Recolher" : "Expandir"} aria-expanded={expanded} className="flex h-10 w-6 items-center justify-center text-gray-500 dark:text-gray-400 hover:text-gray-600 shrink-0">
           {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
         </button>
 
-        <Target className="h-4 w-4 text-violet-500 shrink-0" />
-
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="font-semibold text-gray-900 dark:text-gray-100 break-words min-w-0">{objective.title}</h3>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 className="font-display text-lg font-bold text-gray-900 dark:text-gray-100 break-words min-w-0">{objective.title}</h3>
             <button
               onClick={cycleStatus}
               title="Mudar status"
@@ -209,7 +207,7 @@ function ObjectiveCard({
           <Avatar name={objective.owner.name} color={objective.owner.avatarColor} size="sm" />
         )}
 
-        <button onClick={deleteObjective} aria-label="Excluir objetivo" className="flex h-10 w-8 items-center justify-center text-gray-400 hover:text-red-500 transition-colors">
+        <button onClick={deleteObjective} aria-label="Excluir objetivo" className="flex h-10 w-8 items-center justify-center text-gray-500 dark:text-gray-400 hover:text-red-500 transition-colors">
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
@@ -229,7 +227,7 @@ function ObjectiveCard({
                 value={krTitle}
                 onChange={(e) => setKrTitle(e.target.value)}
                 placeholder="Resultado-chave..."
-                className="min-w-0 flex-1 basis-48 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 placeholder:text-gray-400"
+                className="min-w-0 flex-1 basis-48 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-3 py-1.5 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 placeholder:text-gray-500"
                 autoFocus
               />
               <input
@@ -238,7 +236,7 @@ function ObjectiveCard({
                 placeholder="Meta"
                 aria-label="Meta"
                 inputMode="decimal"
-                className="w-16 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-2 py-1.5 text-sm text-right outline-none focus:border-violet-500"
+                className="w-16 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-2 py-1.5 text-sm text-right outline-none focus:border-brand"
               />
               <input
                 value={krUnit}
@@ -246,7 +244,7 @@ function ObjectiveCard({
                 placeholder="%"
                 aria-label="Unidade"
                 maxLength={12}
-                className="w-12 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-2 py-1.5 text-sm outline-none focus:border-violet-500"
+                className="w-12 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-2 py-1.5 text-sm outline-none focus:border-brand"
               />
               <Button type="submit">Adicionar</Button>
               <Button type="button" variant="ghost" onClick={() => setAddingKr(false)}>Cancelar</Button>
@@ -254,7 +252,7 @@ function ObjectiveCard({
           ) : (
             <button
               onClick={() => setAddingKr(true)}
-              className="flex min-h-11 items-center gap-2 pl-4 pr-3 text-sm text-gray-500 dark:text-gray-400 sm:min-h-9 sm:pl-10 hover:text-violet-600 transition-colors"
+              className="flex min-h-11 items-center gap-2 pl-4 pr-3 text-sm text-gray-500 dark:text-gray-400 sm:min-h-9 sm:pl-10 hover:text-brand transition-colors"
             >
               <Plus className="h-3.5 w-3.5" /> Adicionar resultado-chave
             </button>
@@ -294,9 +292,9 @@ export function OkrView({ space, members, currentUser, onSpaceChange }: Props) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 px-4 py-2.5 sm:px-6">
+      <div className="flex items-center justify-between border-b border-gray-100 bg-white dark:bg-gray-900 dark:border-gray-800 px-4 py-2.5 sm:px-6">
         <div>
-          <p className="text-xs text-gray-400 font-medium">
+          <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
             {objectives.length} objetivo{objectives.length !== 1 ? "s" : ""}
           </p>
         </div>
@@ -307,7 +305,7 @@ export function OkrView({ space, members, currentUser, onSpaceChange }: Props) {
 
       <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         {adding && (
-          <form onSubmit={createObjective} className="mb-4 rounded-xl border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-900/20 p-4 flex flex-col gap-3">
+          <form onSubmit={createObjective} className="mb-4 rounded-xl bg-white dark:bg-gray-800 p-4 flex flex-col gap-3">
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -315,7 +313,7 @@ export function OkrView({ space, members, currentUser, onSpaceChange }: Props) {
               required
               maxLength={255}
               placeholder="Título do objetivo..."
-              className="rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 placeholder:text-gray-400"
+              className="rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 placeholder:text-gray-500"
               autoFocus
             />
             <div className="flex flex-wrap items-center gap-2">
@@ -324,7 +322,7 @@ export function OkrView({ space, members, currentUser, onSpaceChange }: Props) {
                 id="objective-owner"
                 value={ownerId}
                 onChange={(e) => setOwnerId(e.target.value)}
-                className="flex-1 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-2 py-1.5 text-sm outline-none focus:border-violet-500"
+                className="flex-1 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 px-2 py-1.5 text-sm outline-none focus:border-brand"
               >
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>{m.name}</option>
@@ -338,9 +336,8 @@ export function OkrView({ space, members, currentUser, onSpaceChange }: Props) {
 
         {objectives.length === 0 && !adding && (
           <div className="flex flex-col items-center justify-center py-24 text-center">
-            <Target className="h-12 w-12 text-gray-200 mb-3" />
-            <h3 className="text-lg font-semibold text-gray-400 dark:text-gray-500">Nenhum objetivo criado</h3>
-            <p className="text-sm text-gray-400 dark:text-gray-500 mt-1">Comece criando um objetivo e adicione resultados-chave para medir o progresso.</p>
+                        <h3 className="font-display text-2xl font-bold text-gray-900 dark:text-gray-100">Nenhum objetivo criado</h3>
+            <p className="text-sm text-gray-800 dark:text-gray-200 mt-1">Comece criando um objetivo e adicione resultados-chave para medir o progresso.</p>
             <Button className="mt-4" onClick={() => setAdding(true)}>
               <Plus className="h-4 w-4 mr-1" /> Criar primeiro objetivo
             </Button>

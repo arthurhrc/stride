@@ -48,7 +48,10 @@ export function TaskDetailModal({ task, space, members, currentUser, onClose, on
   useEffect(() => {
     let active = true;
     api<{ comments: CommentData[] }>("GET", `tasks/${task.id}`).then((data) => {
-      if (active) setComments(data?.comments ?? []);
+      if (!active) return;
+      const loaded = data?.comments ?? [];
+      // Um comentário enviado durante o carregamento pode não estar nesta resposta.
+      setComments((prev) => [...loaded, ...(prev ?? []).filter((c) => !loaded.some((l) => l.id === c.id))]);
     });
     return () => { active = false; };
   }, [task.id]);
@@ -85,10 +88,9 @@ export function TaskDetailModal({ task, space, members, currentUser, onClose, on
     const created = await api<CommentData>("POST", `tasks/${task.id}/comments`, { content: comment });
     setSubmitting(false);
     if (!created) return;
-    const next = [...(comments ?? []), created];
-    setComments(next);
+    setComments((prev) => [...(prev ?? []), created]);
     setComment("");
-    onUpdate({ ...task, _count: { comments: next.length } });
+    onUpdate({ ...task, _count: { comments: (task._count?.comments ?? 0) + 1 } });
   }
 
   // Esc fecha o painel sem tirar o foco do campo, então a descrição é salva aqui.
@@ -124,7 +126,7 @@ export function TaskDetailModal({ task, space, members, currentUser, onClose, on
             <input
               aria-label="Título"
               maxLength={255}
-              className="w-full rounded-lg bg-transparent py-1 text-xl font-bold text-gray-900 dark:text-gray-100 outline-none hover:bg-gray-50 dark:hover:bg-gray-800 focus:ring-2 focus:ring-violet-500/40"
+              className="w-full rounded-lg bg-transparent py-1 text-xl font-bold text-gray-900 dark:text-gray-100 outline-none hover:bg-gray-50 dark:hover:bg-gray-800 focus:ring-2 focus:ring-brand/40"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onBlur={saveTitle}
@@ -133,7 +135,7 @@ export function TaskDetailModal({ task, space, members, currentUser, onClose, on
             <textarea
               aria-label="Descrição"
               maxLength={5000}
-              className="mt-2 field-sizing-content min-h-20 w-full resize-none rounded-lg bg-transparent py-1.5 text-sm text-gray-700 dark:text-gray-300 outline-none placeholder:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 focus:ring-2 focus:ring-violet-500/40"
+              className="mt-2 field-sizing-content min-h-20 w-full resize-none rounded-lg bg-transparent py-1.5 text-sm text-gray-700 dark:text-gray-300 outline-none placeholder:text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 focus:ring-2 focus:ring-brand/40"
               placeholder="Adicionar descrição..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}

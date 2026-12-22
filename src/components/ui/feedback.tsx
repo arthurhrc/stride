@@ -70,9 +70,9 @@ export function Feedback() {
           <AlertDialog.Content
             role="alertdialog"
             aria-describedby={confirm?.description ? "confirm-description" : undefined}
-            className="fixed left-1/2 top-1/2 z-[60] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-6 shadow-2xl outline-none dark:bg-gray-900"
+            className="fixed left-1/2 top-1/2 z-[60] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-3xl bg-white p-6 shadow-2xl outline-none dark:bg-gray-900"
           >
-            <AlertDialog.Title className="font-semibold text-gray-900 dark:text-gray-100">
+            <AlertDialog.Title className="font-display text-xl font-bold text-gray-900 dark:text-gray-100">
               {confirm?.title}
             </AlertDialog.Title>
             {confirm?.description && (

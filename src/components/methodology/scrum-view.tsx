@@ -44,7 +44,7 @@ function BacklogRow({ task, sprints, onAssign, onClick }: {
   onClick: () => void;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-lg border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 pr-2 hover:border-violet-200 dark:hover:border-violet-700">
+    <div className="flex items-center gap-2 rounded-lg border border-transparent bg-white dark:bg-gray-800 pr-2 hover:border-brand/30">
       <button onClick={onClick} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 px-3 text-left">
         <span
           className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-md bg-gray-100 px-1 text-xs font-bold text-gray-700 dark:bg-gray-700 dark:text-gray-200"
@@ -59,7 +59,7 @@ function BacklogRow({ task, sprints, onAssign, onClick }: {
         aria-label={`Sprint de ${task.title}`}
         value={task.sprintId ?? ""}
         onChange={(e) => onAssign(e.target.value || null)}
-        className="h-11 max-w-28 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 px-2 text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-violet-500 sm:h-8"
+        className="h-11 max-w-28 rounded-lg border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 px-2 text-xs text-gray-800 dark:text-gray-100 outline-none focus:border-brand sm:h-8"
       >
         <option value="">Backlog</option>
         {sprints.map((s) => (
@@ -152,7 +152,7 @@ export function ScrumView({ space, tasks, onSpaceChange, onTaskClick, onMove, on
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-100 dark:border-gray-800 px-4 py-2.5 sm:px-6">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-100 bg-white dark:border-gray-800 dark:bg-gray-900 px-4 py-2.5 sm:px-6">
         <div className="flex min-w-0 flex-1 basis-60 items-center gap-2">
           {activeSprint ? (
             <>
@@ -209,8 +209,8 @@ export function ScrumView({ space, tasks, onSpaceChange, onTaskClick, onMove, on
             />
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-              <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-200">Nenhum sprint ativo</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Crie um sprint no backlog e inicie quando o time estiver pronto.</p>
+              <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Nenhum sprint ativo</h2>
+              <p className="text-sm text-gray-800 dark:text-gray-200">Crie um sprint no backlog e inicie quando o time estiver pronto.</p>
               <Button onClick={() => setTab("backlog")}>Ir para o backlog</Button>
             </div>
           )}
@@ -219,8 +219,8 @@ export function ScrumView({ space, tasks, onSpaceChange, onTaskClick, onMove, on
         <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto p-4 sm:p-6 lg:flex-row lg:gap-6">
           <section className="min-w-0 lg:flex-1">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-semibold text-gray-700 dark:text-gray-200">
-                Backlog <span className="text-sm font-normal text-gray-500 dark:text-gray-400">({backlog.length})</span>
+              <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
+                Backlog <span className="text-base font-semibold text-gray-700 dark:text-gray-300">({backlog.length})</span>
               </h2>
               <Button variant="ghost" onClick={() => onAdd({})}>
                 <Plus className="h-4 w-4" /> Adicionar
@@ -237,21 +237,21 @@ export function ScrumView({ space, tasks, onSpaceChange, onTaskClick, onMove, on
                 />
               ))}
               {backlog.length === 0 && (
-                <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">Nenhuma tarefa no backlog</p>
+                <p className="py-4 text-center text-sm text-gray-800 dark:text-gray-200">Nenhuma tarefa no backlog</p>
               )}
             </div>
           </section>
 
           <section className="shrink-0 lg:w-72">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-semibold text-gray-700 dark:text-gray-200">Sprints</h2>
+              <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">Sprints</h2>
               <Button variant="ghost" onClick={() => setCreating(true)}>
                 <Plus className="h-4 w-4" /> Novo
               </Button>
             </div>
 
             {creating && (
-              <form onSubmit={createSprint} className="mb-3 flex flex-col gap-2 rounded-xl border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-900/20 p-3">
+              <form onSubmit={createSprint} className="mb-3 flex flex-col gap-2 rounded-xl bg-white dark:bg-gray-800 p-3">
                 <Input value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome do sprint" placeholder="Nome do sprint" maxLength={80} required autoFocus />
                 <Input value={goal} onChange={(e) => setGoal(e.target.value)} aria-label="Meta do sprint" placeholder="Meta (opcional)" maxLength={500} />
                 <div className="flex gap-2">
@@ -266,7 +266,7 @@ export function ScrumView({ space, tasks, onSpaceChange, onTaskClick, onMove, on
                 const sprintTasks = everyTask.filter((t) => t.sprintId === sprint.id);
                 const done = sprintTasks.filter((t) => t.status.type === "done").length;
                 return (
-                  <div key={sprint.id} className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3">
+                  <div key={sprint.id} className="rounded-xl bg-white dark:bg-gray-800 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-medium text-gray-800 dark:text-gray-100">{sprint.name}</span>
                       <SprintBadge status={sprint.status} />
@@ -289,7 +289,7 @@ export function ScrumView({ space, tasks, onSpaceChange, onTaskClick, onMove, on
                 );
               })}
               {sprints.length === 0 && !creating && (
-                <p className="py-4 text-center text-sm text-gray-500 dark:text-gray-400">Nenhum sprint criado</p>
+                <p className="py-4 text-center text-sm text-gray-800 dark:text-gray-200">Nenhum sprint criado</p>
               )}
             </div>
           </section>

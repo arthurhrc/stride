@@ -20,19 +20,19 @@ export function TaskCard({ task, onClick, dragging }: TaskCardProps) {
     <div
       onClick={() => onClick?.(task)}
       className={cn(
-        "cursor-pointer rounded-xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 shadow-sm transition-shadow hover:shadow-md hover:border-violet-200 dark:hover:border-violet-700",
+        "cursor-pointer rounded-xl border border-transparent bg-white dark:bg-gray-800 p-3 shadow-[0_2px_0_rgb(28_27_51/0.12)] transition-shadow hover:shadow-md hover:border-brand/30",
         dragging && "rotate-1 shadow-lg"
       )}
     >
       <div className="flex items-start gap-2">
         <div className={cn("mt-1.5 h-2 w-2 shrink-0 rounded-full", priority.dot)} title={`Prioridade ${priority.label.toLowerCase()}`} />
-        <p className="min-w-0 flex-1 break-words text-sm font-medium text-gray-800 dark:text-gray-100 leading-snug">{task.title}</p>
+        <p className="min-w-0 flex-1 break-words text-sm font-semibold text-gray-900 dark:text-gray-100 leading-snug">{task.title}</p>
       </div>
 
       {(task.dueDate || comments > 0 || task.assignee) && (
         <div className="mt-2 flex items-center gap-1.5">
           {task.dueDate && (
-            <span className={cn("flex items-center gap-1 rounded px-1.5 py-0.5 text-xs", overdue ? "bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400" : "bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400")}>
+            <span className={cn("flex items-center gap-1 rounded px-1.5 py-0.5 text-xs", overdue ? "bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400" : "bg-gray-50 dark:bg-gray-700 text-gray-500 dark:text-gray-400")}>
               <Calendar className="h-3 w-3" />
               {formatDay(task.dueDate)}
               {overdue && <span className="sr-only">, atrasada</span>}

@@ -45,7 +45,7 @@ async function main() {
   });
 
   const workspace = await prisma.workspace.create({
-    data: { name: "Portfólio", slug: "portfolio", color: "#1c1b33" },
+    data: { name: "Portfólio", slug: "portfolio", color: "#6d5ae6" },
   });
 
   await prisma.workspaceMember.create({
