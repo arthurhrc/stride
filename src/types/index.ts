@@ -1,4 +1,4 @@
-export type Priority = string;
+export type Priority = "urgent" | "high" | "normal" | "low";
 
 export type TaskStatusType = "not_started" | "active" | "done" | "cancelled";
 
@@ -134,8 +134,8 @@ export interface RetroCardData {
 export interface SpaceWithData extends SpaceSummary {
   statuses: TaskStatusData[];
   lists: (TaskListData & { tasks: TaskData[] })[];
-  sprints?: SprintData[];
-  objectives?: (ObjectiveData)[];
-  canvasCards?: CanvasCardData[];
-  retroCards?: RetroCardData[];
+  sprints: SprintData[];
+  objectives: ObjectiveData[];
+  canvasCards: CanvasCardData[];
+  retroCards: RetroCardData[];
 }

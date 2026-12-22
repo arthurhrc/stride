@@ -1,126 +1,167 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
-  DndContext, DragOverlay, PointerSensor, useSensor, useSensors,
-  type DragStartEvent, type DragEndEvent,
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  MouseSensor,
+  TouchSensor,
+  closestCorners,
+  pointerWithin,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type Announcements,
+  type CollisionDetection,
+  type DragEndEvent,
 } from "@dnd-kit/core";
-import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Plus } from "lucide-react";
+import { byOrder } from "@/lib/tasks";
+import { cn } from "@/lib/utils";
 import { TaskCard } from "./task-card";
-import type { SpaceWithData, TaskData, TaskStatusData } from "@/types";
+import type { TaskData, TaskStatusData } from "@/types";
 
-interface KanbanBoardProps {
-  space: SpaceWithData;
+export interface KanbanBoardProps {
+  statuses: TaskStatusData[];
   tasks: TaskData[];
   onTaskClick: (task: TaskData) => void;
-  onTaskUpdate: (task: TaskData) => void;
+  onMove: (task: TaskData, statusId: string, beforeId: string | null) => void;
+  onAdd: (statusId: string) => void;
 }
+
+// O cartão sob o ponteiro tem prioridade; no espaço vazio, vale a coluna.
+const detectCollision: CollisionDetection = (args) => {
+  const hits = pointerWithin(args);
+  if (!hits.length) return closestCorners(args);
+  const cards = hits.filter((hit) => !args.droppableContainers.find((c) => c.id === hit.id)?.data.current?.column);
+  return cards.length ? cards : hits;
+};
 
 function SortableTaskCard({ task, onTaskClick }: { task: TaskData; onTaskClick: (t: TaskData) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
-  const style = { transform: CSS.Transform.toString(transform), transition };
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <TaskCard task={task} onClick={onTaskClick} dragging={isDragging} />
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={cn("rounded-xl focus-visible:outline-2 focus-visible:outline-violet-500", isDragging && "opacity-40")}
+      {...attributes}
+      {...listeners}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") onTaskClick(task);
+        else listeners?.onKeyDown?.(e);
+      }}
+    >
+      <TaskCard task={task} onClick={onTaskClick} />
     </div>
   );
 }
 
-function KanbanColumn({
-  status,
-  tasks,
-  onTaskClick,
-}: {
+function KanbanColumn({ status, tasks, onTaskClick, onAdd }: {
   status: TaskStatusData;
   tasks: TaskData[];
   onTaskClick: (t: TaskData) => void;
+  onAdd: (statusId: string) => void;
 }) {
+  const { setNodeRef, isOver } = useDroppable({ id: status.id, data: { column: true } });
   return (
-    <div className="flex w-64 shrink-0 flex-col">
-      <div className="mb-3 flex items-center gap-2">
+    <section
+      ref={setNodeRef}
+      aria-label={status.name}
+      className={cn("flex h-full w-72 max-w-[85vw] shrink-0 flex-col rounded-xl p-2 lg:w-auto lg:min-w-60 lg:max-w-sm lg:flex-1 transition-colors", isOver && "bg-violet-50 dark:bg-violet-900/20")}
+    >
+      <div className="mb-2 flex items-center gap-2 px-1">
         <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: status.color }} />
-        <span className="text-sm font-semibold text-gray-700 dark:text-gray-200">{status.name}</span>
-        <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-gray-100 dark:bg-gray-800 text-xs font-medium text-gray-500 dark:text-gray-400">
+        <h2 className="truncate text-sm font-semibold text-gray-700 dark:text-gray-200">{status.name}</h2>
+        <span className="ml-auto rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">
           {tasks.length}
         </span>
       </div>
 
-      <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
-        <div className="flex flex-col gap-2 min-h-16">
+      <div className="flex min-h-0 flex-col gap-2 overflow-y-auto p-1">
+        <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
           {tasks.map((task) => (
             <SortableTaskCard key={task.id} task={task} onTaskClick={onTaskClick} />
           ))}
-        </div>
-      </SortableContext>
+        </SortableContext>
+      </div>
 
-      <button className="mt-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs text-gray-400 dark:text-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
-        <Plus className="h-3.5 w-3.5" /> Adicionar tarefa
+      <button
+        onClick={() => onAdd(status.id)}
+        className="mt-1 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 sm:min-h-9"
+      >
+        <Plus className="h-4 w-4" /> Adicionar tarefa
       </button>
-    </div>
+    </section>
   );
 }
 
-export function KanbanBoard({ space, tasks, onTaskClick, onTaskUpdate }: KanbanBoardProps) {
+export function KanbanBoard({ statuses, tasks, onTaskClick, onMove, onAdd }: KanbanBoardProps) {
   const [activeTask, setActiveTask] = useState<TaskData | null>(null);
+  const contextId = useId();
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    // No toque, segurar inicia o arraste e deslizar continua rolando a tela.
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+      keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space"] },
+    })
   );
 
-  const tasksByStatus = space.statuses.reduce<Record<string, TaskData[]>>((acc, s) => {
-    acc[s.id] = tasks.filter((t) => t.statusId === s.id).sort((a, b) => a.order - b.order);
-    return acc;
-  }, {});
+  const column = (statusId: string) => tasks.filter((t) => t.statusId === statusId).sort(byOrder);
 
-  function handleDragStart(event: DragStartEvent) {
-    const task = tasks.find((t) => t.id === event.active.id);
-    if (task) setActiveTask(task);
-  }
+  const nameOf = (id: string | number | undefined) =>
+    tasks.find((t) => t.id === id)?.title ?? statuses.find((s) => s.id === id)?.name ?? "";
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `${nameOf(active.id)} selecionada.`,
+    onDragOver: ({ active, over }) => (over ? `${nameOf(active.id)} sobre ${nameOf(over.id)}.` : undefined),
+    onDragEnd: ({ active, over }) => (over ? `${nameOf(active.id)} solta em ${nameOf(over.id)}.` : "Movimento cancelado."),
+    onDragCancel: () => "Movimento cancelado.",
+  };
 
-  async function handleDragEnd(event: DragEndEvent) {
+  function handleDragEnd({ active, over }: DragEndEvent) {
     setActiveTask(null);
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-
     const task = tasks.find((t) => t.id === active.id);
-    if (!task) return;
+    if (!task || !over || over.id === active.id) return;
 
-    const overTask = tasks.find((t) => t.id === over.id);
-    const targetStatusId = overTask ? overTask.statusId : (over.id as string);
-    if (targetStatusId === task.statusId) return;
-
-    const updated = { ...task, statusId: targetStatusId, status: space.statuses.find((s) => s.id === targetStatusId)! };
-    onTaskUpdate(updated);
-
-    try {
-      const res = await fetch(`/api/tasks/${task.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ statusId: targetStatusId }),
-      });
-      if (!res.ok) onTaskUpdate(task);
-    } catch {
-      onTaskUpdate(task);
+    const target = tasks.find((t) => t.id === over.id);
+    if (!target) {
+      onMove(task, String(over.id), null);
+      return;
     }
+    const siblings = column(target.statusId);
+    const from = siblings.findIndex((t) => t.id === task.id);
+    const to = siblings.findIndex((t) => t.id === target.id);
+    // Descendo na mesma coluna, a tarefa fica depois do cartão de destino.
+    const before = from !== -1 && from < to ? siblings[to + 1] : target;
+    onMove(task, target.statusId, before?.id ?? null);
   }
 
   return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex h-full gap-5 overflow-x-auto p-4 sm:p-6">
-        {space.statuses.map((status) => (
-          <KanbanColumn
-            key={status.id}
-            status={status}
-            tasks={tasksByStatus[status.id] ?? []}
-            onTaskClick={onTaskClick}
-          />
+    <DndContext
+      id={contextId}
+      sensors={sensors}
+      collisionDetection={detectCollision}
+      accessibility={{
+        announcements,
+        screenReaderInstructions: {
+          draggable: "Pressione Enter para abrir. Pressione espaço para mover com as setas, espaço para soltar e Esc para cancelar.",
+        },
+      }}
+      onDragStart={({ active }) => setActiveTask(tasks.find((t) => t.id === active.id) ?? null)}
+      onDragCancel={() => setActiveTask(null)}
+      onDragEnd={handleDragEnd}
+    >
+      <div className="flex h-full gap-2 overflow-x-auto p-2 sm:p-4">
+        {statuses.map((status) => (
+          <KanbanColumn key={status.id} status={status} tasks={column(status.id)} onTaskClick={onTaskClick} onAdd={onAdd} />
         ))}
       </div>
-      <DragOverlay>
-        {activeTask && <TaskCard task={activeTask} onClick={() => {}} dragging />}
-      </DragOverlay>
+      <DragOverlay>{activeTask && <TaskCard task={activeTask} dragging />}</DragOverlay>
     </DndContext>
   );
 }

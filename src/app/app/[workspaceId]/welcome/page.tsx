@@ -29,8 +29,8 @@ export default async function WelcomePage({ params }: Props) {
   const firstName = session.user.name.split(" ")[0];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-violet-50 dark:from-gray-950 dark:to-gray-900">
-      <div className="mx-auto max-w-3xl px-6 py-16">
+    <div className="flex-1 overflow-y-auto bg-gradient-to-br from-slate-50 via-white to-violet-50 dark:from-gray-950 dark:to-gray-900">
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-16">
         {/* Logo */}
         <div className="mb-12 flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-600">
