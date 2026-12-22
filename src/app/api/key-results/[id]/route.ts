@@ -1,47 +1,15 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { requireKeyResult } from "@/lib/access";
+import { route } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
+import * as schemas from "@/lib/schemas";
 
-interface Props { params: Promise<{ id: string }> }
+export const PATCH = route({ body: schemas.updateKeyResult }, async ({ user, params, body }) => {
+  const { id } = await requireKeyResult(user.id, params.id);
+  return prisma.keyResult.update({ where: { id }, data: body });
+});
 
-export async function PATCH(req: NextRequest, { params }: Props) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-
-  const { id } = await params;
-  const body = await req.json();
-
-  const kr = await prisma.keyResult.findUnique({
-    where: { id },
-    include: { objective: { include: { space: { include: { workspace: { include: { members: { where: { userId: session.user.id } } } } } } } } },
-  });
-  if (!kr || !kr.objective.space.workspace.members.length) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
-
-  const updated = await prisma.keyResult.update({
-    where: { id },
-    data: {
-      title: body.title ?? kr.title,
-      current: body.current !== undefined ? body.current : kr.current,
-      target: body.target ?? kr.target,
-      unit: body.unit ?? kr.unit,
-    },
-  });
-
-  return NextResponse.json(updated);
-}
-
-export async function DELETE(_req: NextRequest, { params }: Props) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-
-  const { id } = await params;
-
-  const kr = await prisma.keyResult.findUnique({
-    where: { id },
-    include: { objective: { include: { space: { include: { workspace: { include: { members: { where: { userId: session.user.id } } } } } } } } },
-  });
-  if (!kr || !kr.objective.space.workspace.members.length) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
-
+export const DELETE = route({}, async ({ user, params }) => {
+  const { id } = await requireKeyResult(user.id, params.id);
   await prisma.keyResult.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
-}
+  return { ok: true };
+});

@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
@@ -21,10 +21,10 @@ export default async function WelcomePage({ params }: Props) {
   const session = await getSession();
   if (!session) redirect("/login");
 
-  const workspace = await prisma.workspace.findUnique({
-    where: { slug: workspaceId },
+  const workspace = await prisma.workspace.findFirst({
+    where: { slug: workspaceId, members: { some: { userId: session.user.id } } },
   });
-  if (!workspace) redirect("/login");
+  if (!workspace) notFound();
 
   const firstName = session.user.name.split(" ")[0];
 

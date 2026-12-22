@@ -1,46 +1,24 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { requireRetroCard } from "@/lib/access";
+import { ApiError, route } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
+import { userSummary } from "@/lib/queries";
+import * as schemas from "@/lib/schemas";
 
-interface Props { params: Promise<{ id: string }> }
-
-export async function PATCH(req: NextRequest, { params }: Props) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-
-  const { id } = await params;
-  const body = await req.json();
-
-  const card = await prisma.retroCard.findUnique({
-    where: { id },
-    include: { space: { include: { workspace: { include: { members: { where: { userId: session.user.id } } } } } } },
+export const PATCH = route({ body: schemas.updateRetroCard }, async ({ user, params, body }) => {
+  const card = await requireRetroCard(user.id, params.id);
+  if (body.content && card.authorId !== user.id) {
+    throw new ApiError(403, "Só quem escreveu o card pode editá-lo");
+  }
+  return prisma.retroCard.update({
+    where: { id: card.id },
+    data: { content: body.content, votes: body.vote && { increment: 1 } },
+    include: { author: userSummary },
   });
-  if (!card || !card.space.workspace.members.length) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
+});
 
-  const updated = await prisma.retroCard.update({
-    where: { id },
-    data: {
-      content: body.content ?? card.content,
-      votes: body.vote ? card.votes + 1 : card.votes,
-    },
-    include: { author: { select: { id: true, name: true, avatarColor: true } } },
-  });
-
-  return NextResponse.json(updated);
-}
-
-export async function DELETE(_req: NextRequest, { params }: Props) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-
-  const { id } = await params;
-
-  const card = await prisma.retroCard.findUnique({
-    where: { id },
-    include: { space: { include: { workspace: { include: { members: { where: { userId: session.user.id } } } } } } },
-  });
-  if (!card || !card.space.workspace.members.length) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
-
-  await prisma.retroCard.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
-}
+export const DELETE = route({}, async ({ user, params }) => {
+  const card = await requireRetroCard(user.id, params.id);
+  if (card.authorId !== user.id) throw new ApiError(403, "Só quem escreveu o card pode excluí-lo");
+  await prisma.retroCard.delete({ where: { id: card.id } });
+  return { ok: true };
+});

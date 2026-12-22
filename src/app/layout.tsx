@@ -4,7 +4,7 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { themeScript } from "@/components/theme/theme-script";
 
 export const metadata: Metadata = {
-  title: "Stride — Work smarter, move faster",
+  title: { default: "Stride — Work smarter, move faster", template: "%s · Stride" },
   description: "Gestão de projetos moderna para times que querem avançar.",
 };
 
