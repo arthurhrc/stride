@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as cleanup } from "@/app/api/demo/cleanup/route";
 import { POST as startDemo } from "@/app/api/demo/route";
 import { POST as register } from "@/app/api/auth/register/route";
 import { POST as addMember } from "@/app/api/workspaces/[id]/members/route";
@@ -33,7 +34,7 @@ describe("demonstração", () => {
   });
 
   it("apaga só demonstrações vencidas", async () => {
-    await createDemo();
+    await createDemo("1.1.1.1");
     expect(await removeExpiredDemos()).toBe(0);
     expect(await removeExpiredDemos(Date.now() + TWO_DAYS)).toBe(1);
 
@@ -42,8 +43,32 @@ describe("demonstração", () => {
     expect(await prisma.task.count()).toBe(1);
   });
 
+  it("a limpeza agendada alcança também quem foi removido do workspace", async () => {
+    await createDemo("1.1.1.1");
+    const guest = await prisma.workspaceMember.findFirstOrThrow({
+      where: { role: "member", user: { retroCards: { some: {} } } },
+    });
+    await prisma.workspaceMember.delete({ where: { id: guest.id } });
+    const old = new Date(Date.now() - TWO_DAYS);
+    await prisma.workspace.updateMany({ where: { slug: { startsWith: "demo-" } }, data: { createdAt: old } });
+    await prisma.user.updateMany({ where: { id: { not: real.user.id } }, data: { createdAt: old } });
+
+    expect(await (await cleanup()).json()).toEqual({ removed: 1 });
+    expect(await prisma.user.count()).toBe(1);
+    expect(await prisma.session.count()).toBe(0);
+  });
+
+  it("limita a criação por visitante, sem afetar os outros", async () => {
+    for (let i = 0; i < 8; i++) await createDemo("2.2.2.2");
+    await expect(createDemo("2.2.2.2")).rejects.toMatchObject({ status: 429 });
+    await expect(createDemo("3.3.3.3")).resolves.toBeTypeOf("string");
+    // O IP não fica guardado.
+    const users = await prisma.user.findMany({ select: { email: true } });
+    expect(users.some((user) => user.email.includes("2.2.2.2"))).toBe(false);
+  });
+
   it("preserva um workspace que tenha alguém real", async () => {
-    await createDemo();
+    await createDemo("1.1.1.1");
     const demo = await prisma.workspace.findFirstOrThrow({ where: { slug: { startsWith: "demo-" } } });
     await prisma.workspaceMember.create({ data: { userId: real.user.id, workspaceId: demo.id } });
     expect(await removeExpiredDemos(Date.now() + TWO_DAYS)).toBe(0);
@@ -51,7 +76,7 @@ describe("demonstração", () => {
   });
 
   it("não se mistura com contas reais", async () => {
-    await signIn(await createDemo());
+    await signIn(await createDemo("1.1.1.1"));
     const demo = await prisma.workspace.findFirstOrThrow({ where: { slug: { startsWith: "demo-" } } });
     const res = await addMember(request("POST", { email: real.user.email }), params({ id: demo.id }));
     expect(res.status).toBe(403);

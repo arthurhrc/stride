@@ -1,9 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { isDemoEmail } from "@/lib/demo";
 import { prisma } from "@/lib/prisma";
-import { taskInclude, userSummary, objectiveInclude } from "@/lib/queries";
+import { userSummary } from "@/lib/queries";
+import { loadSpace } from "@/lib/space-data";
 import { SpaceClient } from "./space-client";
-import type { SpaceWithData } from "@/types";
 
 interface Props {
   params: Promise<{ workspaceId: string; spaceId: string }>;
@@ -14,59 +15,25 @@ export default async function SpacePage({ params }: Props) {
   const session = await getSession();
   if (!session) redirect("/login");
 
-  const space = await prisma.space.findUnique({
-    where: { id: spaceId },
-    include: {
-      statuses: { orderBy: { order: "asc" } },
-      lists: {
-        orderBy: { order: "asc" },
-        include: {
-          tasks: {
-            orderBy: { order: "asc" },
-            include: taskInclude,
-          },
-        },
-      },
-      workspace: {
-        include: {
-          members: {
-            where: { userId: session.user.id },
-          },
-        },
-      },
-      sprints: { orderBy: { order: "asc" } },
-      objectives: {
-        orderBy: { order: "asc" },
-        include: objectiveInclude,
-      },
-      canvasCards: { orderBy: { order: "asc" } },
-      retroCards: {
-        orderBy: { votes: "desc" },
-        include: { author: userSummary },
-      },
-    },
-  });
+  const [space, workspace] = await Promise.all([
+    loadSpace(session.user.id, spaceId),
+    prisma.workspace.findUnique({
+      where: { slug: workspaceId },
+      include: { members: { orderBy: { joinedAt: "asc" }, include: { user: userSummary } } },
+    }),
+  ]);
+  if (!space || !workspace || space.workspaceId !== workspace.id) notFound();
 
-  if (!space || !space.workspace.members.length || space.workspace.slug !== workspaceId) notFound();
-
-  const workspaceMembers = await prisma.workspaceMember.findMany({
-    where: { workspaceId: space.workspaceId },
-    include: { user: userSummary },
-  });
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { workspace: _ws, ...spaceData } = space;
-  const currentUser = { id: session.user.id, name: session.user.name, avatarColor: session.user.avatarColor };
-  const members = workspaceMembers.map((m) => m.user);
+  const { id, name, avatarColor } = session.user;
 
   return (
     <SpaceClient
-      // Datas viram texto, o mesmo formato que a API devolve ao navegador.
-      space={JSON.parse(JSON.stringify(spaceData)) as SpaceWithData}
+      space={space}
       workspaceSlug={workspaceId}
-      isOwner={space.workspace.members[0].role === "owner"}
-      currentUser={currentUser}
-      members={members}
+      isOwner={workspace.members.some((m) => m.userId === id && m.role === "owner")}
+      isShared={workspace.members.length > 1 && !isDemoEmail(session.user.email)}
+      currentUser={{ id, name, avatarColor }}
+      members={workspace.members.map((m) => m.user)}
     />
   );
 }

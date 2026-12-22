@@ -58,6 +58,7 @@ export function route<S extends z.ZodType>(
       const params = (await context?.params) ?? {};
       const body = (schema ? await readBody(req, schema) : undefined) as z.output<S>;
       const result = await handler({ req, user: session.user, params, body });
+      if (result instanceof Response) return result;
       return NextResponse.json(result, { status });
     } catch (error) {
       return errorResponse(error);
