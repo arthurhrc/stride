@@ -25,7 +25,7 @@ export async function createDemo() {
   await prisma.$transaction([
     prisma.user.createMany({ data: [owner, design, dev] }),
     prisma.workspace.create({
-      data: { id: workspaceId, name: "Time de exemplo", slug: `demo-${workspaceId.slice(0, 13)}`, color: "#1c1b33" },
+      data: { id: workspaceId, name: "Time de exemplo", slug: `demo-${workspaceId.slice(0, 13)}`, color: "#6d5ae6" },
     }),
     prisma.workspaceMember.createMany({
       data: [

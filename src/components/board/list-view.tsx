@@ -30,7 +30,7 @@ function TaskRow({ task, onTaskClick }: { task: TaskData; onTaskClick: (t: TaskD
         style={{ borderColor: task.status.color, backgroundColor: done ? task.status.color : "transparent" }}
         title={task.status.name}
       />
-      <span className={cn("min-w-0 flex-1 truncate text-sm", done ? "line-through text-gray-400 dark:text-gray-500" : "text-gray-800 dark:text-gray-100")}>
+      <span className={cn("min-w-0 flex-1 truncate text-sm", done ? "line-through text-gray-500 dark:text-gray-400" : "text-gray-800 dark:text-gray-100")}>
         {task.title}
       </span>
       <span className="flex w-full items-center gap-3 pl-6 sm:w-auto sm:pl-0">
@@ -71,7 +71,7 @@ export function ListView({ lists, tasks, onTaskClick }: ListViewProps) {
               aria-expanded={!isCollapsed}
               className="flex min-h-11 w-full items-center gap-2 bg-gray-50 dark:bg-gray-800/60 px-4 text-left text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
             >
-              <Chevron className="h-4 w-4 text-gray-400" />
+              <Chevron className="h-4 w-4 text-gray-500" />
               {list.name}
               <span className="text-xs font-normal text-gray-500 dark:text-gray-400">({listTasks.length})</span>
             </button>

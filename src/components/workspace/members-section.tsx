@@ -12,10 +12,11 @@ import type { UserSummary } from "@/types";
 interface Props {
   workspaceId: string;
   currentUserId: string;
+  canInvite: boolean;
   members: { role: string; user: UserSummary }[];
 }
 
-export function MembersSection({ workspaceId, currentUserId, members }: Props) {
+export function MembersSection({ workspaceId, currentUserId, canInvite, members }: Props) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
@@ -68,7 +69,7 @@ export function MembersSection({ workspaceId, currentUserId, members }: Props) {
           </li>
         ))}
       </ul>
-      {isOwner && (
+      {isOwner && canInvite && (
         <form onSubmit={add} className="mt-3 flex flex-col gap-2 sm:flex-row">
           <Input type="email" aria-label="E-mail da pessoa" placeholder="E-mail de quem já tem conta no Stride" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-11 sm:h-9" />
           <Button type="submit" disabled={saving || !email.trim()} className="h-11 shrink-0 sm:h-9">Adicionar membro</Button>

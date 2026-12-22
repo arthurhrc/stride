@@ -32,7 +32,7 @@ export function WorkspaceShell({ children, isDemo, ...sidebar }: Props) {
       <div className="flex h-dvh flex-col">
       {isDemo && (
         <p className="bg-gray-900 px-4 py-2 text-center text-sm text-white dark:bg-black">
-          Demonstração só sua, apagada em 24 horas.{" "}
+          Demonstração válida por 24 horas.{" "}
           <Link href="/register" className="font-semibold underline">Criar conta</Link>
         </p>
       )}

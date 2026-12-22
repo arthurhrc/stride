@@ -46,7 +46,7 @@ function SortableTaskCard({ task, onTaskClick }: { task: TaskData; onTaskClick: 
     <div
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className={cn("rounded-xl focus-visible:outline-2 focus-visible:outline-violet-500", isDragging && "opacity-40")}
+      className={cn("rounded-xl focus-visible:outline-2 focus-visible:outline-brand", isDragging && "opacity-40")}
       {...attributes}
       {...listeners}
       onKeyDown={(e) => {
@@ -70,12 +70,12 @@ function KanbanColumn({ status, tasks, onTaskClick, onAdd }: {
     <section
       ref={setNodeRef}
       aria-label={status.name}
-      className={cn("flex h-full w-72 max-w-[85vw] shrink-0 flex-col rounded-xl p-2 lg:w-auto lg:min-w-60 lg:max-w-sm lg:flex-1 transition-colors", isOver && "bg-violet-50 dark:bg-violet-900/20")}
+      className={cn("flex h-full w-72 max-w-[85vw] shrink-0 flex-col rounded-2xl bg-white/55 p-2 dark:bg-black/25 lg:w-auto lg:min-w-60 lg:max-w-sm lg:flex-1 transition-colors", isOver && "bg-white dark:bg-black/45")}
     >
-      <div className="mb-2 flex items-center gap-2 px-1">
+      <div className="mb-2 flex items-center gap-2 px-2 pt-1">
         <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: status.color }} />
-        <h2 className="truncate text-sm font-semibold text-gray-700 dark:text-gray-200">{status.name}</h2>
-        <span className="ml-auto rounded-full bg-gray-100 dark:bg-gray-800 px-2 py-0.5 text-xs font-medium text-gray-500 dark:text-gray-400">
+        <h2 className="truncate text-base font-bold text-gray-900 dark:text-gray-100">{status.name}</h2>
+        <span className="ml-auto px-1 text-sm font-semibold text-gray-600 dark:text-gray-300">
           {tasks.length}
         </span>
       </div>
@@ -90,7 +90,7 @@ function KanbanColumn({ status, tasks, onTaskClick, onAdd }: {
 
       <button
         onClick={() => onAdd(status.id)}
-        className="mt-1 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 sm:min-h-9"
+        className="mt-1 flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-white/70 dark:hover:bg-black/20 sm:min-h-9"
       >
         <Plus className="h-4 w-4" /> Adicionar tarefa
       </button>
@@ -156,7 +156,7 @@ export function KanbanBoard({ statuses, tasks, onTaskClick, onMove, onAdd }: Kan
       onDragCancel={() => setActiveTask(null)}
       onDragEnd={handleDragEnd}
     >
-      <div className="flex h-full gap-2 overflow-x-auto p-2 sm:p-4">
+      <div className="relative flex h-full gap-2 overflow-x-auto p-2 sm:p-4">
         {statuses.map((status) => (
           <KanbanColumn key={status.id} status={status} tasks={column(status.id)} onTaskClick={onTaskClick} onAdd={onAdd} />
         ))}

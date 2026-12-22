@@ -16,15 +16,15 @@ const CARD_COLORS = [
 ];
 
 const BLOCKS = [
-  { key: "key_partners", label: "Parceiros-Chave", emoji: "🤝", col: "1", row: "1/3" },
-  { key: "key_activities", label: "Atividades-Chave", emoji: "⚙️", col: "2", row: "1" },
-  { key: "key_resources", label: "Recursos-Chave", emoji: "🏗️", col: "2", row: "2" },
-  { key: "value_prop", label: "Proposta de Valor", emoji: "💎", col: "3", row: "1/3" },
-  { key: "customer_relations", label: "Relacionamento com Clientes", emoji: "💬", col: "4", row: "1" },
-  { key: "channels", label: "Canais", emoji: "📣", col: "4", row: "2" },
-  { key: "customer_segments", label: "Segmentos de Clientes", emoji: "👥", col: "5", row: "1/3" },
-  { key: "cost_structure", label: "Estrutura de Custos", emoji: "💸", col: "1/4", row: "3" },
-  { key: "revenue", label: "Fontes de Receita", emoji: "💰", col: "4/6", row: "3" },
+  { key: "key_partners", label: "Parceiros-Chave", col: "1", row: "1/3" },
+  { key: "key_activities", label: "Atividades-Chave", col: "2", row: "1" },
+  { key: "key_resources", label: "Recursos-Chave", col: "2", row: "2" },
+  { key: "value_prop", label: "Proposta de Valor", col: "3", row: "1/3" },
+  { key: "customer_relations", label: "Relacionamento com Clientes", col: "4", row: "1" },
+  { key: "channels", label: "Canais", col: "4", row: "2" },
+  { key: "customer_segments", label: "Segmentos de Clientes", col: "5", row: "1/3" },
+  { key: "cost_structure", label: "Estrutura de Custos", col: "1/4", row: "3" },
+  { key: "revenue", label: "Fontes de Receita", col: "4/6", row: "3" },
 ];
 
 interface StickyNoteProps {
@@ -119,20 +119,20 @@ function CanvasBlock({ block, cards, spaceId, onAdd, onUpdate, onDelete }: Canva
 
   return (
     <div
-      className="flex min-h-28 shrink-0 flex-col border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden"
+      className="flex min-h-28 shrink-0 flex-col rounded-2xl bg-white/80 dark:bg-gray-900/70 overflow-hidden"
       style={{
         gridColumn: block.col,
         gridRow: block.row,
       }}
     >
-      <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-700 px-2 py-1.5 bg-gray-50 dark:bg-gray-700/50">
-        <span className="text-xs font-semibold text-gray-600 dark:text-gray-300 flex items-center gap-1">
-          <span>{block.emoji}</span> {block.label}
+      <div className="flex items-center justify-between px-3 pt-2">
+        <span className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1">
+          {block.label}
         </span>
         <button
           onClick={() => setAdding((a) => !a)}
           aria-label={`Adicionar em ${block.label}`}
-          className="flex h-10 w-10 items-center justify-center text-gray-500 hover:text-violet-500 transition-colors lg:h-6 lg:w-6"
+          className="flex h-10 w-10 items-center justify-center text-gray-500 hover:text-brand transition-colors lg:h-6 lg:w-6"
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
@@ -186,7 +186,7 @@ export function CanvasView({ space, onSpaceChange }: Props) {
   return (
     <div className="flex h-full flex-col overflow-hidden">
             <div
-        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2 lg:grid"
+        className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 sm:p-3 lg:grid"
         style={{
           gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
           gridTemplateRows: "minmax(9rem, 1fr) minmax(9rem, 1fr) minmax(8rem, 0.8fr)",

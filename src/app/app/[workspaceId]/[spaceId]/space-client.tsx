@@ -73,7 +73,7 @@ export function SpaceClient({ space: initialSpace, workspaceSlug, isOwner, curre
         <MenuButton />
         <div className="mr-auto flex min-w-0 flex-1 items-center gap-2">
           <span className="text-xl">{space.icon}</span>
-          <h1 className="truncate text-base font-semibold text-gray-900 dark:text-gray-100 sm:text-lg">{space.name}</h1>
+          <h1 className="truncate text-base font-bold text-gray-900 dark:text-gray-100 sm:text-xl">{space.name}</h1>
         </div>
 
         <div className="order-last flex w-full items-center gap-2 lg:order-none lg:w-auto">
@@ -86,10 +86,10 @@ export function SpaceClient({ space: initialSpace, workspaceSlug, isOwner, curre
                 aria-pressed={view === key}
                 className={cn(
                   "flex min-h-10 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors sm:min-h-7",
-                  view === key ? "bg-violet-600 text-white" : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  view === key ? "bg-brand text-brand-fg" : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
                 )}
               >
-                {Icon ? <Icon className="h-4 w-4" /> : <span aria-hidden>{methodology.emoji}</span>}
+                {Icon ? <Icon className="h-4 w-4" /> : <span aria-hidden className={cn("h-3.5 w-3.5 rounded", methodology.surface)} />}
                 <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
@@ -97,14 +97,14 @@ export function SpaceClient({ space: initialSpace, workspaceSlug, isOwner, curre
 
           {showsTasks && (
             <div className="relative min-w-0 flex-1 lg:w-52">
-              <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+              <Search className="absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Buscar tarefas..."
                 aria-label="Buscar tarefas"
-                className="h-11 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 pl-8 pr-3 text-base outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 placeholder:text-gray-400 dark:text-gray-100 sm:h-8 sm:text-sm"
+                className="h-11 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 pl-8 pr-3 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20 placeholder:text-gray-500 dark:text-gray-100 sm:h-8 sm:text-sm"
               />
             </div>
           )}
@@ -123,7 +123,7 @@ export function SpaceClient({ space: initialSpace, workspaceSlug, isOwner, curre
         </Button>
       </header>
 
-      <div className="min-h-0 flex-1 bg-white dark:bg-gray-900">
+      <div className={cn("min-h-0 flex-1", view === "list" ? "bg-white dark:bg-gray-900" : methodology.surface)}>
         {view === "board" && (
           <KanbanBoard
             statuses={space.statuses}
