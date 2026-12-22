@@ -1,7 +1,20 @@
+import { NextResponse } from "next/server";
 import { requireOwner, requireSpace } from "@/lib/access";
-import { route } from "@/lib/api";
+import { notFound, route } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import * as schemas from "@/lib/schemas";
+import { loadSpace, spaceFingerprint } from "@/lib/space-data";
+
+export const GET = route({}, async ({ req, user, params }) => {
+  const { id } = await requireSpace(user.id, params.id);
+  // O resumo vem antes dos dados: se algo mudar no meio, a próxima consulta percebe.
+  const headers = { ETag: `"${await spaceFingerprint(id)}"`, "Cache-Control": "private, no-store" };
+  if (req.headers.get("If-None-Match") === headers.ETag) return new Response(null, { status: 304, headers });
+
+  const space = await loadSpace(user.id, id);
+  if (!space) throw notFound();
+  return NextResponse.json(space, { headers });
+});
 
 export const PATCH = route({ body: schemas.updateSpace }, async ({ user, params, body }) => {
   const { id } = await requireSpace(user.id, params.id);

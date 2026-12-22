@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { X, Trash2, Send } from "lucide-react";
 import { api } from "@/lib/client";
@@ -44,6 +44,8 @@ export function TaskDetailModal({ task, space, members, currentUser, onClose, on
   const [submitting, setSubmitting] = useState(false);
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
+  const queue = useRef<Promise<TaskData | null>>(Promise.resolve(null));
+  const confirmed = useRef(task);
 
   useEffect(() => {
     let active = true;
@@ -56,9 +58,19 @@ export function TaskDetailModal({ task, space, members, currentUser, onClose, on
     return () => { active = false; };
   }, [task.id]);
 
+  // Mostra a mudança na hora e volta ao valor anterior se a gravação falhar.
   async function save(change: TaskChange) {
-    const updated = await api<TaskData>("PATCH", `tasks/${task.id}`, change);
-    if (updated) onUpdate(updated);
+    const status = space.statuses.find((s) => s.id === change.statusId) ?? task.status;
+    const assignee =
+      change.assigneeId === undefined ? task.assignee : members.find((m) => m.id === change.assigneeId) ?? null;
+    onUpdate({ ...task, ...change, status, assignee });
+
+    // Em fila, a última resposta sempre inclui as mudanças anteriores; as outras são ignoradas.
+    const request = queue.current.then(() => api<TaskData>("PATCH", `tasks/${task.id}`, change));
+    queue.current = request;
+    const updated = await request;
+    if (updated) confirmed.current = updated;
+    if (queue.current === request) onUpdate(confirmed.current);
     return updated;
   }
 
@@ -90,7 +102,9 @@ export function TaskDetailModal({ task, space, members, currentUser, onClose, on
     if (!created) return;
     setComments((prev) => [...(prev ?? []), created]);
     setComment("");
-    onUpdate({ ...task, _count: { comments: (task._count?.comments ?? 0) + 1 } });
+    const _count = { comments: (task._count?.comments ?? 0) + 1 };
+    confirmed.current = { ...confirmed.current, _count };
+    onUpdate({ ...task, _count });
   }
 
   // Esc fecha o painel sem tirar o foco do campo, então a descrição é salva aqui.

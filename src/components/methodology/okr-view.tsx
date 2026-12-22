@@ -106,7 +106,7 @@ function KeyResultRow({
                 autoFocus
               />
             ) : (
-              <button onClick={() => setEditing(true)} aria-label={`Atualizar ${kr.title}`} className="min-h-9 hover:text-brand sm:min-h-0">
+              <button onClick={() => { setCurrent(String(kr.current)); setEditing(true); }} aria-label={`Atualizar ${kr.title}`} className="min-h-9 hover:text-brand sm:min-h-0">
                 {formatNumber(kr.current)}/{formatNumber(kr.target)}{kr.unit}
               </button>
             )}

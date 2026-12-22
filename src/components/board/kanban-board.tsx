@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -20,6 +20,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 import { Plus } from "lucide-react";
 import { byOrder } from "@/lib/tasks";
+import { setDragging } from "@/lib/use-space-sync";
 import { cn } from "@/lib/utils";
 import { TaskCard } from "./task-card";
 import type { TaskData, TaskStatusData } from "@/types";
@@ -101,6 +102,12 @@ function KanbanColumn({ status, tasks, onTaskClick, onAdd }: {
 export function KanbanBoard({ statuses, tasks, onTaskClick, onMove, onAdd }: KanbanBoardProps) {
   const [activeTask, setActiveTask] = useState<TaskData | null>(null);
   const contextId = useId();
+
+  const isDragging = activeTask !== null;
+  useEffect(() => {
+    setDragging(isDragging);
+    return () => setDragging(false);
+  }, [isDragging]);
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),

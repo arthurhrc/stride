@@ -1,10 +1,19 @@
 import { toast } from "@/components/ui/feedback";
 
+const writes = { pending: 0, finished: 0 };
+
+/** Permite à sincronização saber se uma gravação começou ou terminou no meio de uma leitura. */
+export function getWriteState() {
+  return { ...writes };
+}
+
 /**
  * Chama a API e devolve o JSON, ou null se falhar.
  * Quem chama só precisa tratar o sucesso: o erro já aparece como aviso na tela.
  */
 export async function api<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown) {
+  const isWrite = method !== "GET";
+  if (isWrite) writes.pending += 1;
   try {
     const res = await fetch(`/api/${path}`, {
       method,
@@ -22,6 +31,11 @@ export async function api<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: 
     toast(data?.error ?? "Não foi possível concluir a ação", "error");
   } catch {
     toast("Sem conexão com o servidor. Tente de novo.", "error");
+  } finally {
+    if (isWrite) {
+      writes.pending -= 1;
+      writes.finished += 1;
+    }
   }
   return null;
 }

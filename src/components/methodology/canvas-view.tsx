@@ -78,7 +78,7 @@ function StickyNote({ card, onUpdate, onDelete }: StickyNoteProps) {
         <>
           <p className="text-gray-800 leading-relaxed whitespace-pre-wrap break-words flex-1 pr-16 md:pr-0">{card.content}</p>
           <div className="absolute top-1 right-1 flex gap-0.5 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100">
-            <button onClick={() => setEditing(true)} aria-label="Editar cartão" className="rounded p-2.5 hover:bg-black/10 md:p-1">
+            <button onClick={() => { setContent(card.content); setEditing(true); }} aria-label="Editar cartão" className="rounded p-2.5 hover:bg-black/10 md:p-1">
               <Pencil className="h-3.5 w-3.5 text-gray-600 md:h-3 md:w-3" />
             </button>
             <button onClick={deleteCard} aria-label="Excluir cartão" className="rounded p-2.5 hover:bg-black/10 md:p-1">

@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client";
 import { getMethodology } from "@/lib/methodologies";
 import { allTasks, insertTask, moveTask, removeTask, replaceTask } from "@/lib/tasks";
+import { useSpaceSync } from "@/lib/use-space-sync";
 import { cn } from "@/lib/utils";
 import { MenuButton } from "../workspace-shell";
 import type { SpaceWithData, TaskData, UserSummary } from "@/types";
@@ -23,13 +24,14 @@ interface Props {
   space: SpaceWithData;
   workspaceSlug: string;
   isOwner: boolean;
+  isShared: boolean;
   currentUser: UserSummary;
   members: UserSummary[];
 }
 
 type View = "main" | "board" | "list";
 
-export function SpaceClient({ space: initialSpace, workspaceSlug, isOwner, currentUser, members }: Props) {
+export function SpaceClient({ space: initialSpace, workspaceSlug, isOwner, isShared, currentUser, members }: Props) {
   const [space, setSpace] = useState(initialSpace);
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState<TaskDefaults | null>(null);
@@ -50,6 +52,10 @@ export function SpaceClient({ space: initialSpace, workspaceSlug, isOwner, curre
     return tasks.filter((t) => `${t.title} ${t.description ?? ""}`.toLowerCase().includes(term));
   }, [search, tasks]);
   const selectedTask = tasks.find((t) => t.id === selectedId);
+
+  // Sozinha no workspace, a pessoa não tem mudanças de ninguém para receber.
+  // Com um painel aberto, a sincronização espera para não mexer no que está sendo editado.
+  useSpaceSync(space.id, isShared && !selectedId && !creating && !settingsOpen, setSpace);
 
   const openTask = (task: TaskData) => setSelectedId(task.id);
   const addTask = (task: TaskData) => setSpace((prev) => insertTask(prev, task));

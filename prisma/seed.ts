@@ -6,7 +6,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL!;
-const prisma = new PrismaClient({ adapter: new PrismaPg(connectionString) });
+const prisma = new PrismaClient({ adapter: new PrismaPg(connectionString), transactionOptions: { maxWait: 10_000 } });
 
 // O seed apaga tudo antes de popular. Fora do localhost só roda com confirmação explícita.
 function assertSafeTarget() {
