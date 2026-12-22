@@ -4,6 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { api } from "@/lib/client";
+import { METHODOLOGIES } from "@/lib/methodologies";
 import type { MethodologyType } from "@/types";
 
 interface Props {
@@ -11,14 +14,6 @@ interface Props {
   onClose: () => void;
   initialMethodology?: MethodologyType;
 }
-
-const METHODOLOGIES: { type: MethodologyType; emoji: string; label: string; desc: string }[] = [
-  { type: "kanban", emoji: "🗂️", label: "Kanban", desc: "Quadro visual de tarefas por status" },
-  { type: "scrum", emoji: "🏃", label: "Scrum", desc: "Sprints, backlog e board ágil" },
-  { type: "okr", emoji: "🎯", label: "OKR", desc: "Objetivos e resultados-chave" },
-  { type: "canvas", emoji: "🧩", label: "Business Canvas", desc: "Modelo de negócio em 9 blocos" },
-  { type: "retro", emoji: "🔄", label: "Retrospectiva", desc: "Start, Stop e Continue com votação" },
-];
 
 const ICONS = ["📁", "🚀", "💡", "🛠️", "📊", "🎨", "⚙️", "📢", "🧪", "🏆", "🔥", "💎"];
 const COLORS = ["#6366f1", "#ec4899", "#f59e0b", "#22c55e", "#3b82f6", "#ef4444", "#8b5cf6", "#06b6d4", "#f97316", "#84cc16"];
@@ -30,42 +25,35 @@ export function CreateSpaceDialog({ workspaceSlug, onClose, initialMethodology }
   const [color, setColor] = useState("#6366f1");
   const [methodology, setMethodology] = useState<MethodologyType>(initialMethodology ?? "kanban");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
-  async function submit() {
-    if (!name.trim()) { setError("Nome obrigatório"); return; }
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
     setLoading(true);
-    setError("");
-
-    const res = await fetch("/api/spaces", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, icon, color, methodologyType: methodology, workspaceSlug }),
+    const space = await api<{ id: string }>("POST", "spaces", {
+      name, icon, color, methodologyType: methodology, workspaceSlug,
     });
-
-    if (res.ok) {
-      const space = await res.json();
-      router.push(`/app/${workspaceSlug}/${space.id}`);
-      router.refresh();
-      onClose();
-    } else {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error || "Erro ao criar espaço");
+    if (!space) {
       setLoading(false);
+      return;
     }
+    onClose();
+    router.push(`/app/${workspaceSlug}/${space.id}`);
+    router.refresh();
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-gray-900 shadow-2xl p-6 flex flex-col gap-4">
-        <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Novo espaço</h2>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent title="Novo espaço" className="max-w-md">
+        <form onSubmit={submit} className="flex flex-col gap-4 p-6">
 
         <div className="flex flex-col gap-1">
           <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Nome</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && submit()}
+            aria-label="Nome do espaço"
+            maxLength={80}
+            required
             placeholder="Nome do espaço..."
             className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-2 text-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 placeholder:text-gray-400"
             autoFocus
@@ -77,9 +65,10 @@ export function CreateSpaceDialog({ workspaceSlug, onClose, initialMethodology }
           <div className="flex flex-wrap gap-1.5">
             {ICONS.map((i) => (
               <button
+                type="button"
                 key={i}
                 onClick={() => setIcon(i)}
-                className={cn("h-8 w-8 rounded-lg text-lg transition-all hover:bg-gray-100 dark:hover:bg-gray-800", icon === i && "ring-2 ring-violet-500 bg-violet-50 dark:bg-violet-900/30")}
+                className={cn("h-10 w-10 rounded-lg text-lg transition-all hover:bg-gray-100 dark:hover:bg-gray-800", icon === i && "ring-2 ring-violet-500 bg-violet-50 dark:bg-violet-900/30")}
               >
                 {i}
               </button>
@@ -89,12 +78,15 @@ export function CreateSpaceDialog({ workspaceSlug, onClose, initialMethodology }
 
         <div className="flex flex-col gap-1">
           <label className="text-xs font-medium text-gray-500 dark:text-gray-400">Cor</label>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {COLORS.map((c) => (
               <button
+                type="button"
                 key={c}
+                aria-label={`Cor ${c}`}
+                aria-pressed={color === c}
                 onClick={() => setColor(c)}
-                className={cn("h-6 w-6 rounded-full transition-all", color === c && "ring-2 ring-offset-1 ring-gray-400")}
+                className={cn("h-8 w-8 rounded-full transition-all", color === c && "ring-2 ring-offset-1 ring-gray-400")}
                 style={{ backgroundColor: c }}
               />
             ))}
@@ -106,6 +98,7 @@ export function CreateSpaceDialog({ workspaceSlug, onClose, initialMethodology }
           <div className="flex flex-col gap-1.5">
             {METHODOLOGIES.map((m) => (
               <button
+                type="button"
                 key={m.type}
                 onClick={() => setMethodology(m.type)}
                 className={cn(
@@ -125,15 +118,14 @@ export function CreateSpaceDialog({ workspaceSlug, onClose, initialMethodology }
           </div>
         </div>
 
-        {error && <p className="text-xs text-red-500">{error}</p>}
-
         <div className="flex gap-2 pt-1">
-          <Button onClick={submit} disabled={loading} className="flex-1">
+          <Button type="submit" disabled={loading || !name.trim()} className="flex-1">
             {loading ? "Criando..." : "Criar espaço"}
           </Button>
-          <Button variant="ghost" onClick={onClose}>Cancelar</Button>
+          <Button type="button" variant="ghost" onClick={onClose}>Cancelar</Button>
         </div>
-      </div>
-    </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

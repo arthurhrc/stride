@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { CreateSpaceDialog } from "@/components/sidebar/create-space-dialog";
 import type { MethodologyType } from "@/types";
 
@@ -9,13 +10,12 @@ interface Props {
 }
 
 export function AutoOpenCreate({ workspaceSlug, methodology }: Props) {
+  const router = useRouter();
   return (
     <CreateSpaceDialog
       workspaceSlug={workspaceSlug}
       initialMethodology={methodology}
-      onClose={() => {
-        window.history.replaceState({}, "", window.location.pathname);
-      }}
+      onClose={() => router.replace(`/app/${workspaceSlug}`)}
     />
   );
 }

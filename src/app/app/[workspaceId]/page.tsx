@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { LayoutGrid } from "lucide-react";
 import { AutoOpenCreate } from "@/components/sidebar/auto-open-create";
+import { getMethodology } from "@/lib/methodologies";
+import { MenuButton } from "./workspace-shell";
 import type { MethodologyType } from "@/types";
 
 const VALID_METHODOLOGIES: MethodologyType[] = ["kanban", "scrum", "okr", "canvas", "retro"];
@@ -19,12 +21,11 @@ export default async function WorkspaceHomePage({ params, searchParams }: Props)
   const session = await getSession();
   if (!session) redirect("/login");
 
-  const workspace = await prisma.workspace.findUnique({
-    where: { slug: workspaceId },
+  const workspace = await prisma.workspace.findFirst({
+    where: { slug: workspaceId, members: { some: { userId: session.user.id } } },
     include: {
       spaces: {
         orderBy: { createdAt: "asc" },
-        include: { _count: { select: { lists: true } } },
       },
       members: { include: { user: { select: { id: true, name: true, avatarColor: true } } } },
     },
@@ -38,6 +39,7 @@ export default async function WorkspaceHomePage({ params, searchParams }: Props)
     <div className="flex-1 overflow-y-auto p-4 sm:p-8">
       <div className="mb-8">
         <div className="flex items-center gap-3 mb-1">
+          <MenuButton />
           <div className="flex h-10 w-10 items-center justify-center rounded-xl text-white text-lg font-bold"
             style={{ backgroundColor: workspace.color }}>
             {workspace.name[0]}
@@ -55,7 +57,7 @@ export default async function WorkspaceHomePage({ params, searchParams }: Props)
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {workspace.spaces.map((space) => (
-          <a key={space.id} href={`/app/${workspaceId}/${space.id}`}
+          <Link key={space.id} href={`/app/${workspaceId}/${space.id}`}
             className="group block rounded-xl border border-gray-100 dark:border-gray-700 bg-white dark:bg-gray-800 p-5 shadow-sm hover:shadow-md hover:border-violet-200 dark:hover:border-violet-700 transition-all">
             <div className="flex items-center gap-3 mb-3">
               <span className="text-2xl">{space.icon}</span>
@@ -63,11 +65,10 @@ export default async function WorkspaceHomePage({ params, searchParams }: Props)
                 <p className="font-semibold text-gray-900 dark:text-gray-100 group-hover:text-violet-700 dark:group-hover:text-violet-300 transition-colors">{space.name}</p>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500">
-              <LayoutGrid className="h-3.5 w-3.5" />
-              {space._count.lists} lista{space._count.lists !== 1 ? "s" : ""}
+            <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+              {getMethodology(space.methodologyType).label}
             </div>
-          </a>
+          </Link>
         ))}
       </div>
     </div>

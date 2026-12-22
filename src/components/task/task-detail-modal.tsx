@@ -1,12 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import * as RadixDialog from "@radix-ui/react-dialog";
 import { X, Trash2, Send } from "lucide-react";
-import { cn, formatRelative } from "@/lib/utils";
+import { api } from "@/lib/client";
+import { formatRelative, toDateInput } from "@/lib/dates";
+import { taskPoints } from "@/lib/tasks";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Select, SelectItem } from "@/components/ui/select";
+import { confirmAction } from "@/components/ui/feedback";
+import { Input } from "@/components/ui/input";
+import { UserSelect } from "@/components/ui/user-select";
 import type { SpaceWithData, TaskData, CommentData, UserSummary } from "@/types";
+import { PrioritySelect } from "./priority-select";
+import { StatusSelect } from "./status-select";
 
 interface Props {
   task: TaskData;
@@ -18,200 +25,194 @@ interface Props {
   onDelete: (taskId: string) => void;
 }
 
-const PRIORITIES = [
-  { value: "urgent", label: "Urgente", color: "text-red-600" },
-  { value: "high", label: "Alta", color: "text-orange-500" },
-  { value: "normal", label: "Normal", color: "text-blue-500" },
-  { value: "low", label: "Baixa", color: "text-gray-400" },
-];
+type TaskChange = Partial<
+  Pick<TaskData, "title" | "description" | "priority" | "dueDate" | "statusId" | "assigneeId" | "storyPoints">
+>;
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-xs font-medium text-gray-500 dark:text-gray-400">{label}</p>
+      {children}
+    </div>
+  );
+}
 
 export function TaskDetailModal({ task, space, members, currentUser, onClose, onUpdate, onDelete }: Props) {
-  const [comments, setComments] = useState<CommentData[]>([]);
+  const [comments, setComments] = useState<CommentData[] | null>(null);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
-  const [editingTitle, setEditingTitle] = useState(false);
 
   useEffect(() => {
-    const ac = new AbortController();
-    fetch(`/api/tasks/${task.id}`, { signal: ac.signal })
-      .then((r) => r.json())
-      .then((data) => { if (data.comments) setComments(data.comments); })
-      .catch(() => {});
-    return () => ac.abort();
+    let active = true;
+    api<{ comments: CommentData[] }>("GET", `tasks/${task.id}`).then((data) => {
+      if (active) setComments(data?.comments ?? []);
+    });
+    return () => { active = false; };
   }, [task.id]);
 
-  async function updateField(data: Partial<TaskData>) {
-    const res = await fetch(`/api/tasks/${task.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    if (res.ok) {
-      const updated = await res.json();
-      onUpdate(updated);
-    }
+  async function save(change: TaskChange) {
+    const updated = await api<TaskData>("PATCH", `tasks/${task.id}`, change);
+    if (updated) onUpdate(updated);
+    return updated;
+  }
+
+  async function saveTitle() {
+    const next = title.trim();
+    if (next === task.title) return;
+    if (!next || !(await save({ title: next }))) setTitle(task.title);
+  }
+
+  function saveDescription() {
+    if (description !== (task.description ?? "")) save({ description });
   }
 
   async function handleDelete() {
-    setDeleting(true);
-    await fetch(`/api/tasks/${task.id}`, { method: "DELETE" });
-    onDelete(task.id);
-    onClose();
+    const ok = await confirmAction({
+      title: "Excluir esta tarefa?",
+      description: `"${task.title}" e seus comentários serão apagados.`,
+      action: "Excluir",
+      danger: true,
+    });
+    if (ok && (await api("DELETE", `tasks/${task.id}`))) onDelete(task.id);
   }
 
   async function submitComment(e: React.FormEvent) {
     e.preventDefault();
-    if (!comment.trim()) return;
     setSubmitting(true);
-    try {
-      const res = await fetch(`/api/tasks/${task.id}/comments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: comment.trim() }),
-      });
-      if (res.ok) {
-        const c = await res.json();
-        setComments((prev) => [...prev, c]);
-        setComment("");
-      }
-    } finally {
-      setSubmitting(false);
-    }
+    const created = await api<CommentData>("POST", `tasks/${task.id}/comments`, { content: comment });
+    setSubmitting(false);
+    if (!created) return;
+    const next = [...(comments ?? []), created];
+    setComments(next);
+    setComment("");
+    onUpdate({ ...task, _count: { comments: next.length } });
+  }
+
+  // Esc fecha o painel sem tirar o foco do campo, então a descrição é salva aqui.
+  function handleClose() {
+    saveDescription();
+    onClose();
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-end bg-black/30 backdrop-blur-sm" onClick={onClose}>
-      <div
-        className="flex h-full w-full max-w-2xl flex-col bg-white dark:bg-gray-900 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center justify-between border-b border-gray-100 dark:border-gray-800 px-6 py-4">
-          <div className="flex items-center gap-2">
+    <RadixDialog.Root open onOpenChange={(open) => !open && handleClose()}>
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <RadixDialog.Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          className="fixed inset-y-0 right-0 z-50 flex w-full max-w-2xl flex-col bg-white shadow-2xl outline-none dark:bg-gray-900"
+        >
+          <RadixDialog.Title className="sr-only">{task.title}</RadixDialog.Title>
+          <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 px-4 py-3 sm:px-6">
             <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: task.status.color }} />
-            <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{task.status.name}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" onClick={handleDelete} disabled={deleting} className="text-red-400 hover:text-red-600 hover:bg-red-50">
+            <span className="mr-auto text-sm font-medium text-gray-500 dark:text-gray-400">{task.status.name}</span>
+            <Button variant="ghost" size="icon" onClick={handleDelete} aria-label="Excluir tarefa" className="h-11 w-11 text-red-500 hover:text-red-600">
               <Trash2 className="h-4 w-4" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X className="h-4 w-4" />
-            </Button>
+            <RadixDialog.Close asChild>
+              <Button variant="ghost" size="icon" aria-label="Fechar" className="h-11 w-11">
+                <X className="h-4 w-4" />
+              </Button>
+            </RadixDialog.Close>
           </div>
-        </div>
 
-        <div className="flex-1 overflow-y-auto">
-          <div className="border-b border-gray-100 dark:border-gray-800 px-6 py-5">
-            {editingTitle ? (
-              <input
-                autoFocus
-                className="w-full rounded-lg border border-violet-300 dark:border-violet-700 px-2 py-1 text-xl font-bold text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-800 outline-none focus:ring-2 focus:ring-violet-500/20"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                onBlur={() => { setEditingTitle(false); if (title.trim() !== task.title) updateField({ title }); }}
-                onKeyDown={(e) => { if (e.key === "Enter") { setEditingTitle(false); updateField({ title }); } if (e.key === "Escape") { setTitle(task.title); setEditingTitle(false); } }}
-              />
-            ) : (
-              <h2 onClick={() => setEditingTitle(true)} className="cursor-text rounded text-xl font-bold text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-800 px-2 py-1 -mx-2">{title}</h2>
-            )}
+          <div className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+            <input
+              aria-label="Título"
+              maxLength={255}
+              className="w-full rounded-lg bg-transparent py-1 text-xl font-bold text-gray-900 dark:text-gray-100 outline-none hover:bg-gray-50 dark:hover:bg-gray-800 focus:ring-2 focus:ring-violet-500/40"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={saveTitle}
+              onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+            />
             <textarea
-              className="mt-3 w-full resize-none rounded-lg border-0 bg-transparent px-2 text-sm text-gray-600 dark:text-gray-300 outline-none placeholder:text-gray-300 dark:placeholder:text-gray-600 hover:bg-gray-50 dark:hover:bg-gray-800 focus:bg-gray-50 dark:focus:bg-gray-800 focus:ring-1 focus:ring-gray-200 dark:focus:ring-gray-700"
-              rows={3}
+              aria-label="Descrição"
+              maxLength={5000}
+              className="mt-2 field-sizing-content min-h-20 w-full resize-none rounded-lg bg-transparent py-1.5 text-sm text-gray-700 dark:text-gray-300 outline-none placeholder:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800 focus:ring-2 focus:ring-violet-500/40"
               placeholder="Adicionar descrição..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              onBlur={() => { if (description !== (task.description ?? "")) updateField({ description }); }}
+              onBlur={saveDescription}
             />
-          </div>
 
-          <div className="grid grid-cols-2 gap-0 border-b border-gray-100 dark:border-gray-800">
-            <div className="border-r border-gray-100 dark:border-gray-800 px-6 py-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Status</p>
-              <Select value={task.statusId} onValueChange={(v) => updateField({ statusId: v } as Partial<TaskData>)}>
-                {space.statuses.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    <span className="flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />
-                      {s.name}
-                    </span>
-                  </SelectItem>
-                ))}
-              </Select>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <Field label="Status">
+                <StatusSelect statuses={space.statuses} value={task.statusId} onChange={(statusId) => save({ statusId })} />
+              </Field>
+              <Field label="Prioridade">
+                <PrioritySelect value={task.priority} onChange={(priority) => save({ priority })} />
+              </Field>
+              <Field label="Responsável">
+                <UserSelect members={members} value={task.assigneeId ?? null} onChange={(assigneeId) => save({ assigneeId })} />
+              </Field>
+              <Field label="Prazo">
+                <Input
+                  key={task.dueDate}
+                  type="date"
+                  aria-label="Prazo"
+                  defaultValue={toDateInput(task.dueDate)}
+                  onBlur={(e) => {
+                    if (e.target.value !== toDateInput(task.dueDate)) save({ dueDate: e.target.value || null });
+                  }}
+                />
+              </Field>
+              {space.methodologyType === "scrum" && (
+                <Field label="Story points">
+                  <Input
+                    key={task.storyPoints}
+                    type="number"
+                    min={0}
+                    max={100}
+                    aria-label="Story points"
+                    placeholder={`${taskPoints({ ...task, storyPoints: null })} (pela prioridade)`}
+                    defaultValue={task.storyPoints ?? ""}
+                    onBlur={(e) => {
+                      const next = e.target.value === "" ? null : Math.round(e.target.valueAsNumber);
+                      if (next !== (task.storyPoints ?? null)) save({ storyPoints: next });
+                    }}
+                  />
+                </Field>
+              )}
             </div>
-            <div className="px-6 py-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Prioridade</p>
-              <Select value={task.priority} onValueChange={(v) => updateField({ priority: v } as Partial<TaskData>)}>
-                {PRIORITIES.map((p) => (
-                  <SelectItem key={p.value} value={p.value}>
-                    <span className={cn("font-medium", p.color)}>{p.label}</span>
-                  </SelectItem>
-                ))}
-              </Select>
-            </div>
-            <div className="border-r border-t border-gray-100 dark:border-gray-800 px-6 py-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Responsável</p>
-              <Select value={task.assigneeId ?? ""} onValueChange={(v) => updateField({ assigneeId: v || null } as Partial<TaskData>)} placeholder="Ninguém">
-                {members.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    <span className="flex items-center gap-2">
-                      <span className="flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold text-white" style={{ backgroundColor: m.avatarColor }}>
-                        {m.name[0]}
-                      </span>
-                      {m.name}
-                    </span>
-                  </SelectItem>
-                ))}
-              </Select>
-            </div>
-            <div className="border-t border-gray-100 dark:border-gray-800 px-6 py-4">
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">Prazo</p>
-              <input
-                type="date"
-                className="h-9 w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 text-sm text-gray-700 dark:text-gray-200 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
-                value={task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : ""}
-                onChange={(e) => updateField({ dueDate: e.target.value || null } as Partial<TaskData>)}
-              />
-            </div>
-          </div>
 
-          <div className="px-6 py-5">
-            <p className="mb-4 text-sm font-semibold text-gray-900 dark:text-gray-100">Comentários ({comments.length})</p>
-            {comments.length === 0 && (
-              <p className="mb-4 text-sm text-gray-400 dark:text-gray-500">Nenhum comentário ainda.</p>
-            )}
-            {comments.map((c) => (
+            <h3 className="mb-4 mt-8 text-sm font-semibold text-gray-900 dark:text-gray-100">Comentários</h3>
+            {comments === null && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">Carregando...</p>}
+            {comments?.length === 0 && <p className="mb-4 text-sm text-gray-500 dark:text-gray-400">Nenhum comentário ainda.</p>}
+            {comments?.map((c) => (
               <div key={c.id} className="mb-4 flex gap-3">
-                <Avatar name={c.user.name} color={c.user.avatarColor} size="sm" className="shrink-0 mt-0.5" />
-                <div>
+                <Avatar name={c.user.name} color={c.user.avatarColor} size="sm" className="mt-0.5" />
+                <div className="min-w-0">
                   <div className="flex items-baseline gap-2">
                     <span className="text-sm font-semibold text-gray-900 dark:text-gray-100">{c.user.name}</span>
-                    <span className="text-xs text-gray-400 dark:text-gray-500">{formatRelative(c.createdAt)}</span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">{formatRelative(c.createdAt)}</span>
                   </div>
-                  <p className="mt-0.5 text-sm text-gray-700 dark:text-gray-300">{c.content}</p>
+                  <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-gray-700 dark:text-gray-300">{c.content}</p>
                 </div>
               </div>
             ))}
-
-            <form onSubmit={submitComment} className="flex gap-2 pt-2">
-              <Avatar name={currentUser.name} color={currentUser.avatarColor} size="sm" className="shrink-0 mt-1" />
-              <div className="flex flex-1 items-center gap-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 focus-within:border-violet-500 focus-within:ring-2 focus-within:ring-violet-500/20">
-                <input
-                  className="flex-1 py-2 text-sm outline-none placeholder:text-gray-400 dark:placeholder:text-gray-600 bg-transparent text-gray-900 dark:text-gray-100"
-                  placeholder="Escreva um comentário..."
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                />
-                <button type="submit" disabled={submitting || !comment.trim()} className="text-violet-600 hover:text-violet-700 disabled:opacity-30">
-                  <Send className="h-4 w-4" />
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      </div>
-    </div>
+
+          <form onSubmit={submitComment} className="flex items-center gap-2 border-t border-gray-100 dark:border-gray-800 px-4 py-3 sm:px-6">
+            <Avatar name={currentUser.name} color={currentUser.avatarColor} size="sm" />
+            <Input
+              aria-label="Novo comentário"
+              placeholder="Escreva um comentário..."
+              maxLength={2000}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              className="h-11"
+            />
+            <Button type="submit" size="icon" aria-label="Enviar comentário" disabled={submitting || !comment.trim()} className="h-11 w-11 shrink-0">
+              <Send className="h-4 w-4" />
+            </Button>
+          </form>
+        </RadixDialog.Content>
+      </RadixDialog.Portal>
+    </RadixDialog.Root>
   );
 }

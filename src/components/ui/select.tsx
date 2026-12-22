@@ -5,6 +5,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SelectProps {
+  label: string;
   value?: string;
   onValueChange?: (v: string) => void;
   placeholder?: string;
@@ -12,10 +13,11 @@ interface SelectProps {
   className?: string;
 }
 
-export function Select({ value, onValueChange, placeholder, children, className }: SelectProps) {
+export function Select({ label, value, onValueChange, placeholder, children, className }: SelectProps) {
   return (
     <RadixSelect.Root value={value} onValueChange={onValueChange}>
       <RadixSelect.Trigger
+        aria-label={label}
         className={cn(
           "flex h-9 w-full items-center justify-between rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 px-3 text-sm text-gray-900 dark:text-gray-100 outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20",
           className

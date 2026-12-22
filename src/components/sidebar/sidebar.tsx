@@ -10,16 +10,15 @@ import { CreateSpaceDialog } from "@/components/sidebar/create-space-dialog";
 import { useTheme } from "@/components/theme/theme-provider";
 import type { WorkspaceSummary, SpaceSummary } from "@/types";
 
-interface SidebarProps {
+export interface SidebarProps {
   user: { id: string; name: string; email: string; avatarColor: string };
   workspaces: WorkspaceSummary[];
   currentWorkspace: WorkspaceSummary;
   spaces: SpaceSummary[];
-  currentSpaceId?: string;
-  onMobileClose?: () => void;
+  onNavigate: () => void;
 }
 
-export function Sidebar({ user, workspaces, currentWorkspace, spaces, currentSpaceId, onMobileClose }: SidebarProps) {
+export function Sidebar({ user, workspaces, currentWorkspace, spaces, onNavigate }: SidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
@@ -33,20 +32,18 @@ export function Sidebar({ user, workspaces, currentWorkspace, spaces, currentSpa
   }
 
   return (
-    <aside className="flex h-full w-56 shrink-0 flex-col border-r border-gray-100 bg-gray-50 dark:bg-gray-900 dark:border-gray-800">
+    <aside className="flex h-full w-64 shrink-0 flex-col md:w-56 border-r border-gray-100 bg-gray-50 dark:bg-gray-900 dark:border-gray-800">
       {/* Mobile close button */}
-      {onMobileClose && (
-        <button
-          onClick={onMobileClose}
-          className="absolute top-3 right-3 md:hidden rounded-md p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-          aria-label="Fechar menu"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      )}
+      <button
+        onClick={onNavigate}
+        className="absolute right-0 top-0 z-10 flex h-11 w-11 items-center justify-center text-gray-500 md:hidden"
+        aria-label="Fechar menu"
+      >
+        <X className="h-4 w-4" />
+      </button>
 
       {/* Workspace switcher */}
-      <div className="relative border-b border-gray-100 dark:border-gray-800 p-3">
+      <div className="relative border-b border-gray-100 dark:border-gray-800 p-3 pr-11 md:pr-3">
         <button
           onClick={() => setWorkspaceOpen((o) => !o)}
           className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
@@ -71,7 +68,7 @@ export function Sidebar({ user, workspaces, currentWorkspace, spaces, currentSpa
               <Link
                 key={ws.id}
                 href={`/app/${ws.slug}`}
-                onClick={() => setWorkspaceOpen(false)}
+                onClick={() => { setWorkspaceOpen(false); onNavigate(); }}
                 className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 first:rounded-t-xl last:rounded-b-xl"
               >
                 <div
@@ -96,8 +93,9 @@ export function Sidebar({ user, workspaces, currentWorkspace, spaces, currentSpa
         <div className="mb-4">
           <Link
             href={`/app/${currentWorkspace.slug}`}
+            onClick={onNavigate}
             className={cn(
-              "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors",
+              "flex items-center gap-2 rounded-lg px-2 py-2.5 text-sm transition-colors md:py-1.5",
               pathname === `/app/${currentWorkspace.slug}`
                 ? "bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400 font-medium"
                 : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -114,10 +112,10 @@ export function Sidebar({ user, workspaces, currentWorkspace, spaces, currentSpa
             <Link
               key={space.id}
               href={`/app/${currentWorkspace.slug}/${space.id}`}
-              onClick={onMobileClose}
+              onClick={onNavigate}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors",
-                currentSpaceId === space.id
+                "flex items-center gap-2 rounded-lg px-2 py-2.5 text-sm transition-colors md:py-1.5",
+                pathname === `/app/${currentWorkspace.slug}/${space.id}`
                   ? "bg-violet-50 dark:bg-violet-900/30 text-violet-700 dark:text-violet-400 font-medium"
                   : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
               )}

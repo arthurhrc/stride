@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { Plus, X, Pencil, Check } from "lucide-react";
+import { api } from "@/lib/client";
 import type { CanvasCardData, SpaceWithData } from "@/types";
 
 interface Props {
   space: SpaceWithData;
+  onSpaceChange: (change: (prev: SpaceWithData) => SpaceWithData) => void;
 }
 
 const CARD_COLORS = [
@@ -36,22 +38,18 @@ function StickyNote({ card, onUpdate, onDelete }: StickyNoteProps) {
   const [content, setContent] = useState(card.content);
 
   async function save() {
-    if (!content.trim()) return;
-    const res = await fetch(`/api/canvas-cards/${card.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content }),
-    });
-    if (res.ok) {
-      const updated = await res.json();
-      onUpdate(updated);
-    }
     setEditing(false);
+    if (!content.trim() || content === card.content) {
+      setContent(card.content);
+      return;
+    }
+    const updated = await api<CanvasCardData>("PATCH", `canvas-cards/${card.id}`, { content });
+    if (updated) onUpdate(updated);
+    else setContent(card.content);
   }
 
   async function deleteCard() {
-    await fetch(`/api/canvas-cards/${card.id}`, { method: "DELETE" });
-    onDelete(card.id);
+    if (await api("DELETE", `canvas-cards/${card.id}`)) onDelete(card.id);
   }
 
   return (
@@ -64,24 +62,27 @@ function StickyNote({ card, onUpdate, onDelete }: StickyNoteProps) {
           <textarea
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), save())}
+            onBlur={save}
+            aria-label="Texto do cartão"
+            maxLength={1000}
+            onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && e.currentTarget.blur()}
             className="flex-1 resize-none bg-transparent outline-none text-gray-800 text-xs leading-relaxed"
             autoFocus
             rows={3}
           />
-          <button onClick={save} className="absolute bottom-1 right-1 text-gray-500 hover:text-emerald-600">
+          <button aria-label="Salvar cartão" className="absolute bottom-1 right-1 text-gray-500 hover:text-emerald-600">
             <Check className="h-3 w-3" />
           </button>
         </>
       ) : (
         <>
-          <p className="text-gray-800 leading-relaxed whitespace-pre-wrap break-words flex-1">{card.content}</p>
-          <div className="absolute top-1 right-1 hidden group-hover:flex gap-0.5">
-            <button onClick={() => setEditing(true)} className="rounded p-0.5 hover:bg-black/10">
-              <Pencil className="h-2.5 w-2.5 text-gray-500" />
+          <p className="text-gray-800 leading-relaxed whitespace-pre-wrap break-words flex-1 pr-16 md:pr-0">{card.content}</p>
+          <div className="absolute top-1 right-1 flex gap-0.5 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100">
+            <button onClick={() => setEditing(true)} aria-label="Editar cartão" className="rounded p-2.5 hover:bg-black/10 md:p-1">
+              <Pencil className="h-3.5 w-3.5 text-gray-600 md:h-3 md:w-3" />
             </button>
-            <button onClick={deleteCard} className="rounded p-0.5 hover:bg-black/10">
-              <X className="h-2.5 w-2.5 text-gray-500" />
+            <button onClick={deleteCard} aria-label="Excluir cartão" className="rounded p-2.5 hover:bg-black/10 md:p-1">
+              <X className="h-3.5 w-3.5 text-gray-600 md:h-3 md:w-3" />
             </button>
           </div>
         </>
@@ -106,23 +107,19 @@ function CanvasBlock({ block, cards, spaceId, onAdd, onUpdate, onDelete }: Canva
 
   async function addCard() {
     if (!content.trim()) return;
-    const res = await fetch("/api/canvas-cards", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ spaceId, content, block: block.key, color: CARD_COLORS[colorIdx] }),
+    const card = await api<CanvasCardData>("POST", "canvas-cards", {
+      spaceId, content, block: block.key, color: CARD_COLORS[colorIdx],
     });
-    if (res.ok) {
-      const card = await res.json();
-      onAdd(card);
-      setContent("");
-      setColorIdx((colorIdx + 1) % CARD_COLORS.length);
-      setAdding(false);
-    }
+    if (!card) return;
+    onAdd(card);
+    setContent("");
+    setColorIdx((colorIdx + 1) % CARD_COLORS.length);
+    setAdding(false);
   }
 
   return (
     <div
-      className="flex flex-col border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden"
+      className="flex min-h-28 shrink-0 flex-col border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 overflow-hidden"
       style={{
         gridColumn: block.col,
         gridRow: block.row,
@@ -134,7 +131,8 @@ function CanvasBlock({ block, cards, spaceId, onAdd, onUpdate, onDelete }: Canva
         </span>
         <button
           onClick={() => setAdding((a) => !a)}
-          className="text-gray-300 hover:text-violet-500 transition-colors"
+          aria-label={`Adicionar em ${block.label}`}
+          className="flex h-10 w-10 items-center justify-center text-gray-500 hover:text-violet-500 transition-colors lg:h-6 lg:w-6"
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
@@ -150,12 +148,14 @@ function CanvasBlock({ block, cards, spaceId, onAdd, onUpdate, onDelete }: Canva
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), addCard())}
+              onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && e.currentTarget.blur()}
+              aria-label={`Novo cartão em ${block.label}`}
+              maxLength={1000}
               placeholder="Escreva aqui... (Enter para salvar)"
-              className="w-full resize-none bg-transparent text-xs text-gray-800 outline-none placeholder:text-gray-400"
+              className="w-full resize-none bg-transparent text-xs text-gray-800 outline-none placeholder:text-gray-500"
               rows={3}
               autoFocus
-              onBlur={() => { if (!content.trim()) setAdding(false); }}
+              onBlur={() => (content.trim() ? addCard() : setAdding(false))}
             />
           </div>
         )}
@@ -164,8 +164,12 @@ function CanvasBlock({ block, cards, spaceId, onAdd, onUpdate, onDelete }: Canva
   );
 }
 
-export function CanvasView({ space }: Props) {
-  const [cards, setCards] = useState<CanvasCardData[]>(space.canvasCards || []);
+export function CanvasView({ space, onSpaceChange }: Props) {
+  const cards = space.canvasCards;
+
+  function setCards(change: (prev: CanvasCardData[]) => CanvasCardData[]) {
+    onSpaceChange((prev) => ({ ...prev, canvasCards: change(prev.canvasCards) }));
+  }
 
   function addCard(card: CanvasCardData) {
     setCards((prev) => [...prev, card]);
@@ -181,19 +185,11 @@ export function CanvasView({ space }: Props) {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center gap-2 border-b border-gray-100 dark:border-gray-800 px-6 py-2">
-        <span className="text-xs text-gray-400 dark:text-gray-500">Business Model Canvas — clique em</span>
-        <Plus className="h-3 w-3 text-gray-400 dark:text-gray-500" />
-        <span className="text-xs text-gray-400 dark:text-gray-500">em qualquer bloco para adicionar um cartão</span>
-      </div>
-
-      <div
-        className="flex-1 overflow-hidden p-2"
+            <div
+        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-2 lg:grid"
         style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(5, 1fr)",
-          gridTemplateRows: "1fr 1fr 0.8fr",
-          gap: "4px",
+          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+          gridTemplateRows: "minmax(9rem, 1fr) minmax(9rem, 1fr) minmax(8rem, 0.8fr)",
         }}
       >
         {BLOCKS.map((block) => (

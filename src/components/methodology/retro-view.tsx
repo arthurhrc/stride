@@ -2,14 +2,18 @@
 
 import { useState } from "react";
 import { Plus, ThumbsUp, Trash2, ArrowRight } from "lucide-react";
+import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import type { RetroCardData, SpaceWithData, UserSummary } from "@/types";
+import { toast } from "@/components/ui/feedback";
+import type { RetroCardData, SpaceWithData, TaskData, UserSummary } from "@/types";
 
 interface Props {
   space: SpaceWithData;
   currentUser: UserSummary;
+  onSpaceChange: (change: (prev: SpaceWithData) => SpaceWithData) => void;
+  onTaskCreated: (task: TaskData) => void;
 }
 
 const COLUMNS = [
@@ -40,8 +44,9 @@ function RetroCardItem({ card, currentUserId, onVote, onDelete, onExport }: Retr
         <div className="flex items-center gap-1">
           <button
             onClick={() => onVote(card.id)}
+            aria-label={`Votar, ${card.votes} voto${card.votes !== 1 ? "s" : ""}`}
             className={cn(
-              "flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium transition-colors",
+              "flex min-h-10 items-center gap-1 rounded-full px-3 md:min-h-0 md:px-2 md:py-0.5 text-xs font-medium transition-colors",
               card.votes > 0 ? "bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300" : "text-gray-400 dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-700"
             )}
           >
@@ -51,8 +56,9 @@ function RetroCardItem({ card, currentUserId, onVote, onDelete, onExport }: Retr
 
           <button
             onClick={() => onExport(card)}
-            title="Exportar como tarefa"
-            className="opacity-0 group-hover:opacity-100 rounded-full p-0.5 text-gray-300 hover:text-violet-500 transition-all"
+            title="Transformar em tarefa"
+            aria-label="Transformar em tarefa"
+            className="rounded-full p-3 text-gray-400 hover:text-violet-500 transition-all md:p-0.5 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
           >
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
@@ -60,7 +66,8 @@ function RetroCardItem({ card, currentUserId, onVote, onDelete, onExport }: Retr
           {card.authorId === currentUserId && (
             <button
               onClick={() => onDelete(card.id)}
-              className="opacity-0 group-hover:opacity-100 rounded-full p-0.5 text-gray-300 hover:text-red-400 transition-all"
+              aria-label="Excluir card"
+              className="rounded-full p-3 text-gray-400 hover:text-red-500 transition-all md:p-0.5 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
             >
               <Trash2 className="h-3.5 w-3.5" />
             </button>
@@ -88,23 +95,17 @@ function RetroColumn({ col, cards, currentUserId, spaceId, onAdd, onVote, onDele
 
   async function addCard() {
     if (!content.trim()) return;
-    const res = await fetch("/api/retro-cards", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ spaceId, content, column: col.key }),
-    });
-    if (res.ok) {
-      const card = await res.json();
-      onAdd(card);
-      setContent("");
-      setAdding(false);
-    }
+    const card = await api<RetroCardData>("POST", "retro-cards", { spaceId, content, column: col.key });
+    if (!card) return;
+    onAdd(card);
+    setContent("");
+    setAdding(false);
   }
 
   const sorted = [...cards].sort((a, b) => b.votes - a.votes);
 
   return (
-    <div className={cn("flex flex-col rounded-2xl border p-3 gap-3 flex-1", col.color)}>
+    <div className={cn("flex flex-col rounded-2xl border p-3 gap-3 shrink-0 md:min-w-0 md:flex-1 md:shrink", col.color)}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className={cn("h-2 w-2 rounded-full", col.headerColor)} />
@@ -115,7 +116,8 @@ function RetroColumn({ col, cards, currentUserId, spaceId, onAdd, onVote, onDele
         </div>
         <button
           onClick={() => setAdding(true)}
-          className={cn("text-gray-400 transition-colors", col.addColor)}
+          aria-label={`Adicionar em ${col.label}`}
+          className={cn("flex h-10 w-10 items-center justify-center text-gray-500 transition-colors md:h-6 md:w-6", col.addColor)}
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -139,6 +141,8 @@ function RetroColumn({ col, cards, currentUserId, spaceId, onAdd, onVote, onDele
               value={content}
               onChange={(e) => setContent(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && (e.preventDefault(), addCard())}
+              aria-label={`Novo card em ${col.label}`}
+              maxLength={1000}
               placeholder="Descreva sua observação... (Enter para salvar)"
               className="w-full resize-none text-sm text-gray-800 dark:text-gray-100 bg-transparent outline-none placeholder:text-gray-400 dark:placeholder:text-gray-600"
               rows={3}
@@ -156,51 +160,35 @@ function RetroColumn({ col, cards, currentUserId, spaceId, onAdd, onVote, onDele
   );
 }
 
-export function RetroView({ space, currentUser }: Props) {
-  const [cards, setCards] = useState<RetroCardData[]>(space.retroCards || []);
-  const [exportedCount, setExportedCount] = useState(0);
+export function RetroView({ space, currentUser, onSpaceChange, onTaskCreated }: Props) {
+  const cards = space.retroCards;
+
+  function setCards(change: (prev: RetroCardData[]) => RetroCardData[]) {
+    onSpaceChange((prev) => ({ ...prev, retroCards: change(prev.retroCards) }));
+  }
 
   function addCard(card: RetroCardData) {
     setCards((prev) => [...prev, card]);
   }
 
   async function vote(id: string) {
-    const res = await fetch(`/api/retro-cards/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ vote: true }),
-    });
-    if (res.ok) {
-      const updated = await res.json();
-      setCards((prev) => prev.map((c) => (c.id === id ? updated : c)));
-    }
+    const updated = await api<RetroCardData>("PATCH", `retro-cards/${id}`, { vote: true });
+    if (updated) setCards((prev) => prev.map((c) => (c.id === id ? updated : c)));
   }
 
   async function deleteCard(id: string) {
-    await fetch(`/api/retro-cards/${id}`, { method: "DELETE" });
-    setCards((prev) => prev.filter((c) => c.id !== id));
+    if (await api("DELETE", `retro-cards/${id}`)) setCards((prev) => prev.filter((c) => c.id !== id));
   }
 
   async function exportAsTask(card: RetroCardData) {
-    if (!space.lists.length) return;
-    const defaultList = space.lists[0];
-    const defaultStatus = space.statuses[0];
-    if (!defaultStatus) return;
-
-    const res = await fetch("/api/tasks", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        title: `[Retro] ${card.content.slice(0, 80)}`,
-        listId: defaultList.id,
-        statusId: defaultStatus.id,
-        priority: "normal",
-      }),
+    const task = await api<TaskData>("POST", "tasks", {
+      title: card.content.slice(0, 255),
+      listId: space.lists[0]?.id,
+      statusId: space.statuses[0]?.id,
     });
-
-    if (res.ok) {
-      setExportedCount((n) => n + 1);
-    }
+    if (!task) return;
+    onTaskCreated(task);
+    toast("Tarefa criada. Ela está na vista Tarefas deste espaço.");
   }
 
   const totalVotes = cards.reduce((s, c) => s + c.votes, 0);
@@ -218,14 +206,9 @@ export function RetroView({ space, currentUser }: Props) {
             </span>
           )}
         </div>
-        {exportedCount > 0 && (
-          <span className="ml-auto text-xs text-emerald-600 font-medium">
-            ✓ {exportedCount} tarefa{exportedCount !== 1 ? "s" : ""} exportada{exportedCount !== 1 ? "s" : ""}
-          </span>
-        )}
       </div>
 
-      <div className="flex-1 overflow-hidden p-4 flex gap-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 md:flex-row md:overflow-hidden">
         {COLUMNS.map((col) => (
           <RetroColumn
             key={col.key}
