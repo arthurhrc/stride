@@ -11,7 +11,6 @@ interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   space: SpaceWithData;
-  currentUser: UserSummary;
   members: UserSummary[];
   onCreated: (task: TaskData) => void;
 }
@@ -23,7 +22,7 @@ const PRIORITIES = [
   { value: "low", label: "⚪ Baixa" },
 ];
 
-export function CreateTaskDialog({ open, onOpenChange, space, currentUser, members, onCreated }: Props) {
+export function CreateTaskDialog({ open, onOpenChange, space, members, onCreated }: Props) {
   const [title, setTitle] = useState("");
   const [listId, setListId] = useState(space.lists[0]?.id ?? "");
   const [statusId, setStatusId] = useState(space.statuses[0]?.id ?? "");

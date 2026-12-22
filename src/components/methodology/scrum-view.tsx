@@ -86,7 +86,6 @@ export function ScrumView({ space, members, currentUser, onSpaceUpdate }: Props)
   const backlogTasks = allTasks.filter((t) => !t.sprintId);
   const sprintTasks = activeSprint ? allTasks.filter((t) => t.sprintId === activeSprint.id) : [];
 
-  const doneCount = sprintTasks.filter((t) => t.status.type === "done").length;
   const totalPoints = sprintTasks.reduce((s, t) => s + (t.storyPoints ?? PRIORITY_POINTS[t.priority] ?? 5), 0);
   const donePoints = sprintTasks.filter((t) => t.status.type === "done").reduce((s, t) => s + (t.storyPoints ?? PRIORITY_POINTS[t.priority] ?? 5), 0);
 
@@ -330,7 +329,6 @@ export function ScrumView({ space, members, currentUser, onSpaceUpdate }: Props)
         open={createTaskOpen}
         onOpenChange={setCreateTaskOpen}
         space={space}
-        currentUser={currentUser}
         members={members}
         onCreated={addTask}
       />

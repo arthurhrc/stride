@@ -17,7 +17,6 @@ import type { SpaceWithData, TaskData, UserSummary } from "@/types";
 
 interface Props {
   space: SpaceWithData;
-  workspaceSlug: string;
   currentUser: UserSummary;
   members: UserSummary[];
 }
@@ -29,7 +28,7 @@ const METHODOLOGY_EMOJIS: Record<string, string> = {
   kanban: "🗂️", scrum: "🏃", okr: "🎯", canvas: "🧩", retro: "🔄",
 };
 
-export function SpaceClient({ space: initialSpace, workspaceSlug, currentUser, members }: Props) {
+export function SpaceClient({ space: initialSpace, currentUser, members }: Props) {
   const [space, setSpace] = useState(initialSpace);
   const [view, setView] = useState<"kanban" | "list">("kanban");
   const [search, setSearch] = useState("");
@@ -159,11 +158,11 @@ export function SpaceClient({ space: initialSpace, workspaceSlug, currentUser, m
         {view === "kanban" ? (
           <KanbanBoard space={space} tasks={filteredTasks} onTaskClick={setSelectedTask} onTaskUpdate={updateTask} />
         ) : (
-          <ListView space={space} tasks={filteredTasks} onTaskClick={setSelectedTask} onTaskUpdate={updateTask} />
+          <ListView space={space} tasks={filteredTasks} onTaskClick={setSelectedTask} />
         )}
       </div>
 
-      <CreateTaskDialog open={createOpen} onOpenChange={setCreateOpen} space={space} currentUser={currentUser} members={members} onCreated={addTask} />
+      <CreateTaskDialog open={createOpen} onOpenChange={setCreateOpen} space={space} members={members} onCreated={addTask} />
 
       {selectedTask && (
         <TaskDetailModal task={selectedTask} space={space} members={members} currentUser={currentUser} onClose={() => setSelectedTask(null)} onUpdate={updateTask} onDelete={removeTask} />

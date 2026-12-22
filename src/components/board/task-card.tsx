@@ -1,7 +1,6 @@
 import { MessageSquare, Calendar } from "lucide-react";
 import { cn, formatDate } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
-import { PriorityBadge } from "@/components/ui/badge";
 import type { TaskData } from "@/types";
 
 interface TaskCardProps {

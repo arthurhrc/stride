@@ -1,4 +1,5 @@
--- Use stride schema for all tables
+-- Todas as tabelas vivem no schema stride
+CREATE SCHEMA IF NOT EXISTS "stride";
 SET search_path TO stride, public;
 
 -- CreateTable

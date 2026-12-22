@@ -214,7 +214,7 @@ export function RetroView({ space, currentUser }: Props) {
           <span>{totalVotes} voto{totalVotes !== 1 ? "s" : ""}</span>
           {topCard && topCard.votes > 0 && (
             <span className="text-violet-600 font-medium">
-              🏆 Mais votado: "{topCard.content.slice(0, 40)}{topCard.content.length > 40 ? "…" : ""}"
+              🏆 Mais votado: &ldquo;{topCard.content.slice(0, 40)}{topCard.content.length > 40 ? "…" : ""}&rdquo;
             </span>
           )}
         </div>

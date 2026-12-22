@@ -1,13 +1,22 @@
 import { PrismaClient } from "../src/generated/prisma/client";
 import bcrypt from "bcryptjs";
-import { Pool } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import dotenv from "dotenv";
 dotenv.config();
 
-const pool = new Pool({ connectionString: process.env.DIRECT_URL || process.env.DATABASE_URL! });
-pool.on("connect", (client) => { client.query("SET search_path TO stride, public").catch(() => {}); });
-const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
+const connectionString = process.env.DIRECT_URL || process.env.DATABASE_URL!;
+const prisma = new PrismaClient({ adapter: new PrismaPg(connectionString) });
+
+// O seed apaga tudo antes de popular. Fora do localhost só roda com confirmação explícita.
+function assertSafeTarget() {
+  const { hostname } = new URL(connectionString);
+  const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+  if (!isLocal && process.env.SEED_ALLOW_REMOTE !== "true") {
+    throw new Error(
+      `O seed apaga todos os dados e o banco configurado é remoto (${hostname}). Para continuar, use SEED_ALLOW_REMOTE=true.`
+    );
+  }
+}
 
 const STATUSES = [
   { name: "A fazer", color: "#94a3b8", order: 0, type: "not_started" },
@@ -17,6 +26,7 @@ const STATUSES = [
 ];
 
 async function main() {
+  assertSafeTarget();
   console.log("🌱 Iniciando seed...");
 
   await prisma.retroCard.deleteMany();
@@ -184,4 +194,9 @@ async function main() {
   console.log("📧 arthur@demo.com / demo123");
 }
 
-main().catch(console.error).finally(() => prisma.$disconnect());
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

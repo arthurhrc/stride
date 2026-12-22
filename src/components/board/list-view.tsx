@@ -11,10 +11,9 @@ interface ListViewProps {
   space: SpaceWithData;
   tasks: TaskData[];
   onTaskClick: (task: TaskData) => void;
-  onTaskUpdate: (task: TaskData) => void;
 }
 
-function TaskRow({ task, onTaskClick, statuses }: { task: TaskData; onTaskClick: (t: TaskData) => void; statuses: SpaceWithData["statuses"] }) {
+function TaskRow({ task, onTaskClick }: { task: TaskData; onTaskClick: (t: TaskData) => void }) {
   const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && task.status.type !== "done";
 
   return (
@@ -54,7 +53,7 @@ function TaskRow({ task, onTaskClick, statuses }: { task: TaskData; onTaskClick:
   );
 }
 
-export function ListView({ space, tasks, onTaskClick, onTaskUpdate }: ListViewProps) {
+export function ListView({ space, tasks, onTaskClick }: ListViewProps) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
   const tasksByList = space.lists.reduce<Record<string, TaskData[]>>((acc, list) => {
@@ -90,7 +89,7 @@ export function ListView({ space, tasks, onTaskClick, onTaskUpdate }: ListViewPr
             {!isCollapsed && (
               <>
                 {listTasks.map((task) => (
-                  <TaskRow key={task.id} task={task} onTaskClick={onTaskClick} statuses={space.statuses} />
+                  <TaskRow key={task.id} task={task} onTaskClick={onTaskClick} />
                 ))}
                 {listTasks.length === 0 && (
                   <div className="px-4 py-4 text-sm text-gray-400 dark:text-gray-500">Nenhuma tarefa</div>

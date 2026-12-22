@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, ChevronDown, ChevronRight, Target, Trash2, Pencil } from "lucide-react";
+import { Plus, ChevronDown, ChevronRight, Target, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -104,12 +104,10 @@ function KeyResultRow({
 
 function ObjectiveCard({
   objective,
-  members,
   onUpdate,
   onDelete,
 }: {
   objective: ObjectiveData;
-  members: UserSummary[];
   onUpdate: (obj: ObjectiveData) => void;
   onDelete: (id: string) => void;
 }) {
@@ -324,7 +322,7 @@ export function OkrView({ space, members, currentUser }: Props) {
 
         <div className="flex flex-col gap-3">
           {objectives.map((obj) => (
-            <ObjectiveCard key={obj.id} objective={obj} members={members} onUpdate={updateObjective} onDelete={deleteObjective} />
+            <ObjectiveCard key={obj.id} objective={obj} onUpdate={updateObjective} onDelete={deleteObjective} />
           ))}
         </div>
       </div>

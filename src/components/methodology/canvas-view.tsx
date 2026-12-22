@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Plus, X, Pencil, Check } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { CanvasCardData, SpaceWithData } from "@/types";
 
 interface Props {
