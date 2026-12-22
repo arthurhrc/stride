@@ -49,7 +49,7 @@ export default function LandingPage() {
       <footer className="border-t border-gray-100 dark:border-gray-800">
         <p className="mx-auto max-w-6xl px-4 py-8 text-sm text-gray-600 dark:text-gray-300 sm:px-6">
           Projeto de{" "}
-          <a href="https://arthurhrc.vercel.app" className="font-semibold text-brand underline">Arthur Carvalho</a>
+          <a href="https://arthurcarvalho.dev" className="font-semibold text-brand underline">Arthur Carvalho</a>
         </p>
       </footer>
     </div>

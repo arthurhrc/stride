@@ -2,6 +2,15 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // O endereço antigo leva ao novo. A API fica de fora: tarefas agendadas não seguem redirecionamento.
+  redirects: async () => [
+    {
+      source: "/:path((?!api/).*)",
+      has: [{ type: "host", value: "stride-orpin-ten.vercel.app" }],
+      destination: "https://stride.arthurcarvalho.dev/:path",
+      permanent: true,
+    },
+  ],
   headers: async () => [
     {
       source: "/(.*)",
