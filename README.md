@@ -68,8 +68,6 @@ yarn typecheck
 yarn test   # usa o banco local de TEST_DATABASE_URL, apagado a cada execução
 ```
 
-O CI roda essas verificações e o build em todo pull request.
-
 ## Credenciais demo
 
 | Usuário | E-mail | Senha |
