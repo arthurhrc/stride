@@ -21,7 +21,10 @@ export default function LandingPage() {
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-4 sm:px-6">
-        <div className="mr-auto"><Logo /></div>
+        <div className="mr-auto flex items-center gap-3">
+          <Logo />
+          <a href="https://arthurcarvalho.dev" className="hidden min-h-11 items-center text-sm text-gray-600 hover:underline dark:text-gray-300 sm:flex">por Arthur Carvalho</a>
+        </div>
         <Link href="/login" className="flex min-h-11 items-center rounded-full px-4 font-semibold hover:bg-gray-100 dark:hover:bg-gray-800">Entrar</Link>
         <Link href="/register" className="flex min-h-11 items-center rounded-full bg-brand px-5 font-bold text-brand-fg hover:bg-brand/85">Criar conta</Link>
       </header>

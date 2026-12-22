@@ -145,6 +145,7 @@ export function Sidebar({ user, workspaces, currentWorkspace, spaces, onNavigate
       )}
 
       <div className="border-t border-gray-100 dark:border-gray-800 p-2">
+        <a href="https://arthurcarvalho.dev" className="flex min-h-11 items-center rounded-lg px-2 text-xs text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 md:min-h-8">Feito por Arthur Carvalho</a>
         <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
           <Avatar name={user.name} color={user.avatarColor} size="sm" />
           <div className="flex-1 min-w-0">
