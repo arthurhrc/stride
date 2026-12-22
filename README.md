@@ -11,26 +11,24 @@ Plataforma de gestão de projetos moderna com suporte a múltiplas metodologias 
 | Metodologia | Descrição |
 |---|---|
 | 🗂️ **Kanban** | Quadro visual com drag & drop entre colunas de status |
-| 🏃 **Scrum** | Product backlog, sprints, board e burndown por story points |
+| 🏃 **Scrum** | Product backlog, sprints, board e progresso por story points |
 | 🎯 **OKR** | Objetivos com resultados-chave e barras de progresso |
 | 🧩 **Business Canvas** | 9 blocos do Business Model Canvas com sticky notes |
 | 🔄 **Retrospectiva** | Start/Stop/Continue com votação e exportação de ações |
 
 ## Features
 
-- **Kanban board** com drag & drop entre colunas de status
-- **Vista de lista** com agrupamento e collapse
-- **Task detail** em painel lateral com edição inline
-- **Comentários** em cada tarefa
-- **Prioridades** (Urgente, Alta, Normal, Baixa)
-- **Story points** no Scrum (calculado a partir da prioridade)
-- **Responsáveis** com avatares coloridos
-- **Prazos** com indicador visual de atraso
-- **Status customizáveis** por espaço
-- **Múltiplos workspaces e espaços**
-- **Busca** de tarefas em tempo real
-- **Dark mode** com persistência via localStorage
-- **Layout responsivo** com drawer mobile
+- **Quadro** com arrastar e soltar por mouse, toque ou teclado, e ordem salva
+- **Vista de lista** com agrupamento
+- **Detalhe da tarefa** em painel lateral, com edição inline e comentários
+- **Prioridade, responsável e prazo**, com indicador de atraso
+- **Story points** no Scrum, sugeridos pela prioridade quando não há estimativa
+- **Status e listas** configuráveis por espaço
+- **Membros** por workspace, com papéis de dono e membro
+- **Troca de metodologia** sem perder o conteúdo do espaço
+- **Busca** de tarefas
+- **Tema claro e escuro**
+- **Layout para celular**
 
 ## Stack
 

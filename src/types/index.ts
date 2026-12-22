@@ -22,7 +22,7 @@ export interface SpaceSummary {
   name: string;
   color: string;
   icon: string;
-  methodologyType: string;
+  methodologyType: MethodologyType;
   workspaceId: string;
 }
 

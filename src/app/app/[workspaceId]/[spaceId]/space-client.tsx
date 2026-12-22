@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Kanban, List, Plus, Search } from "lucide-react";
+import { Kanban, List, Plus, Search, Settings } from "lucide-react";
 import { KanbanBoard } from "@/components/board/kanban-board";
 import { ListView } from "@/components/board/list-view";
 import { CanvasView } from "@/components/methodology/canvas-view";
 import { OkrView } from "@/components/methodology/okr-view";
 import { RetroView } from "@/components/methodology/retro-view";
 import { ScrumView } from "@/components/methodology/scrum-view";
+import { SpaceSettingsDialog } from "@/components/space/space-settings-dialog";
 import { CreateTaskDialog, type TaskDefaults } from "@/components/task/create-task-dialog";
 import { TaskDetailModal } from "@/components/task/task-detail-modal";
 import { Button } from "@/components/ui/button";
@@ -20,16 +21,19 @@ import type { SpaceWithData, TaskData, UserSummary } from "@/types";
 
 interface Props {
   space: SpaceWithData;
+  workspaceSlug: string;
+  isOwner: boolean;
   currentUser: UserSummary;
   members: UserSummary[];
 }
 
 type View = "main" | "board" | "list";
 
-export function SpaceClient({ space: initialSpace, currentUser, members }: Props) {
+export function SpaceClient({ space: initialSpace, workspaceSlug, isOwner, currentUser, members }: Props) {
   const [space, setSpace] = useState(initialSpace);
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState<TaskDefaults | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const methodology = getMethodology(space.methodologyType);
@@ -106,6 +110,9 @@ export function SpaceClient({ space: initialSpace, currentUser, members }: Props
           )}
         </div>
 
+        <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Configurações do espaço" className="h-11 w-11 shrink-0 sm:h-8 sm:w-8">
+          <Settings className="h-4 w-4" />
+        </Button>
         <Button
           onClick={() => setCreating(methodology.type === "scrum" ? { sprintId: activeSprintId } : {})}
           aria-label="Nova tarefa"
@@ -146,6 +153,15 @@ export function SpaceClient({ space: initialSpace, currentUser, members }: Props
         )}
       </div>
 
+      {settingsOpen && (
+        <SpaceSettingsDialog
+          space={space}
+          workspaceSlug={workspaceSlug}
+          canDelete={isOwner}
+          onSpaceChange={setSpace}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
       {creating && (
         <CreateTaskDialog
           space={space}
