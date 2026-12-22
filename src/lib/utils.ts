@@ -40,3 +40,9 @@ export function formatRelative(date: string | Date) {
   if (diff < 86400) return `${Math.floor(diff / 3600)}h atrás`;
   return `${Math.floor(diff / 86400)}d atrás`;
 }
+
+const COLORS = ["#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#3b82f6"];
+
+export function randomColor() {
+  return COLORS[Math.floor(Math.random() * COLORS.length)];
+}

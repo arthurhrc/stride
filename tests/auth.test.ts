@@ -8,13 +8,13 @@ import { setSessionToken } from "./setup";
 
 describe("sessão", () => {
   it("responde 401 sem cookie", async () => {
-    expect((await me()).status).toBe(401);
+    expect((await me(request("GET"))).status).toBe(401);
   });
 
   it("devolve a pessoa autenticada", async () => {
     const account = await createAccount("Ana");
     await signIn(account.user.id);
-    expect(await (await me()).json()).toMatchObject({ id: account.user.id, name: "Ana" });
+    expect(await (await me(request("GET"))).json()).toMatchObject({ id: account.user.id, name: "Ana" });
   });
 
   it("descarta sessões expiradas", async () => {

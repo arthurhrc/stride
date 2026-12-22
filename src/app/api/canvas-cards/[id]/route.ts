@@ -1,45 +1,15 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { requireCanvasCard } from "@/lib/access";
+import { route } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
+import * as schemas from "@/lib/schemas";
 
-interface Props { params: Promise<{ id: string }> }
+export const PATCH = route({ body: schemas.updateCanvasCard }, async ({ user, params, body }) => {
+  const { id } = await requireCanvasCard(user.id, params.id);
+  return prisma.canvasCard.update({ where: { id }, data: body });
+});
 
-export async function PATCH(req: NextRequest, { params }: Props) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-
-  const { id } = await params;
-  const body = await req.json();
-
-  const card = await prisma.canvasCard.findUnique({
-    where: { id },
-    include: { space: { include: { workspace: { include: { members: { where: { userId: session.user.id } } } } } } },
-  });
-  if (!card || !card.space.workspace.members.length) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
-
-  const updated = await prisma.canvasCard.update({
-    where: { id },
-    data: {
-      content: body.content ?? card.content,
-      color: body.color ?? card.color,
-    },
-  });
-
-  return NextResponse.json(updated);
-}
-
-export async function DELETE(_req: NextRequest, { params }: Props) {
-  const session = await getSession();
-  if (!session) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
-
-  const { id } = await params;
-
-  const card = await prisma.canvasCard.findUnique({
-    where: { id },
-    include: { space: { include: { workspace: { include: { members: { where: { userId: session.user.id } } } } } } },
-  });
-  if (!card || !card.space.workspace.members.length) return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
-
+export const DELETE = route({}, async ({ user, params }) => {
+  const { id } = await requireCanvasCard(user.id, params.id);
   await prisma.canvasCard.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
-}
+  return { ok: true };
+});

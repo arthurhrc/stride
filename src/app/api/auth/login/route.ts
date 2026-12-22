@@ -1,46 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { z } from "zod";
+import { ApiError, errorResponse, readBody } from "@/lib/api";
+import { startSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { generateToken } from "@/lib/auth";
+import { isRateLimited } from "@/lib/rate-limit";
+import * as schemas from "@/lib/schemas";
 
-const schema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1),
-});
+// Comparado quando o e-mail não existe, para o tempo de resposta não revelar quem tem conta.
+const DUMMY_HASH = bcrypt.hashSync("senha-inexistente", 12);
 
 export async function POST(req: NextRequest) {
-  const body = await req.json().catch(() => null);
-  const parsed = schema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Dados inválidos" }, { status: 400 });
+  try {
+    const { email, password } = await readBody(req, schemas.login);
+    const normalized = email.toLowerCase();
 
-  const { email, password } = parsed.data;
-  const user = await prisma.user.findUnique({
-    where: { email },
-    include: { workspaces: { include: { workspace: { include: { spaces: true } } } } },
-  });
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
+    if (isRateLimited(`login:${ip}:${normalized}`, 10, 15 * 60 * 1000)) {
+      throw new ApiError(429, "Muitas tentativas. Aguarde alguns minutos e tente de novo.");
+    }
 
-  if (!user || !(await bcrypt.compare(password, user.password))) {
-    return NextResponse.json({ error: "E-mail ou senha incorretos" }, { status: 401 });
+    // Contas antigas podem ter sido gravadas com maiúsculas no e-mail.
+    const user =
+      (await prisma.user.findUnique({ where: { email } })) ??
+      (await prisma.user.findUnique({ where: { email: normalized } }));
+
+    const matches = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
+    if (!user || !matches) throw new ApiError(401, "E-mail ou senha incorretos");
+
+    return await startSession(
+      NextResponse.json({ user: { id: user.id, name: user.name, email: user.email } }),
+      user.id
+    );
+  } catch (error) {
+    return errorResponse(error);
   }
-
-  const token = generateToken();
-  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  await prisma.session.create({ data: { userId: user.id, token, expiresAt } });
-
-  const firstWorkspace = user.workspaces[0]?.workspace;
-  const firstSpace = firstWorkspace?.spaces[0];
-
-  const res = NextResponse.json({
-    user: { id: user.id, name: user.name, email: user.email },
-    workspaceSlug: firstWorkspace?.slug,
-    spaceId: firstSpace?.id,
-  });
-  res.cookies.set("stride_session", token, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    expires: expiresAt,
-  });
-  return res;
 }
