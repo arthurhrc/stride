@@ -34,6 +34,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "Não encontrado" }, { status: 404 });
   }
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { workspace, ...rest } = space;
   return NextResponse.json(rest);
 }

@@ -8,7 +8,7 @@ interface Props {
 }
 
 export default async function SpacePage({ params }: Props) {
-  const { workspaceId, spaceId } = await params;
+  const { spaceId } = await params;
   const session = await getSession();
   if (!session) redirect("/login");
 
@@ -70,7 +70,6 @@ export default async function SpacePage({ params }: Props) {
     <SpaceClient
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       space={spaceData as any}
-      workspaceSlug={workspaceId}
       currentUser={currentUser}
       members={members}
     />
