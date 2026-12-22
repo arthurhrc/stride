@@ -1,3 +1,5 @@
+import type { NextRequest } from "next/server";
+
 const MAX_KEYS = 5000;
 const hits = new Map<string, { count: number; resetAt: number }>();
 
@@ -16,4 +18,8 @@ export function isRateLimited(key: string, limit: number, windowMs: number, now 
   }
   hit.count += 1;
   return hit.count > limit;
+}
+
+export function clientIp(req: NextRequest) {
+  return req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
 }

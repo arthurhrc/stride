@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
+import { isDemoEmail } from "@/lib/demo";
 import { prisma } from "@/lib/prisma";
 import type { SpaceSummary } from "@/types";
 import { WorkspaceShell } from "./workspace-shell";
@@ -26,11 +27,14 @@ export default async function WorkspaceLayout({ children, params }: Props) {
   if (!isMember) notFound();
 
   const allWorkspaces = session.user.workspaces.map((m) => m.workspace);
-  const user = { id: session.user.id, name: session.user.name, email: session.user.email, avatarColor: session.user.avatarColor };
+  const isDemo = isDemoEmail(session.user.email);
+  const email = isDemo ? "Conta temporária" : session.user.email;
+  const user = { id: session.user.id, name: session.user.name, email, avatarColor: session.user.avatarColor };
 
   return (
     <WorkspaceShell
       user={user}
+      isDemo={isDemo}
       workspaces={allWorkspaces}
       currentWorkspace={workspace}
       spaces={workspace.spaces as SpaceSummary[]}

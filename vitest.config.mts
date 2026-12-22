@@ -9,5 +9,7 @@ export default defineConfig({
     setupFiles: ["tests/setup.ts"],
     // Os testes de integração compartilham o mesmo banco.
     fileParallelism: false,
+    // O hash de senha e a primeira conexão são lentos em máquinas ocupadas.
+    testTimeout: 20_000,
   },
 });

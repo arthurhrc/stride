@@ -4,7 +4,7 @@
 
 Plataforma de gestão de projetos moderna com suporte a múltiplas metodologias ágeis, Kanban drag & drop, múltiplas vistas e colaboração em equipe.
 
-**Demo ao vivo:** [stride-orpin-ten.vercel.app](https://stride-orpin-ten.vercel.app)
+**[Testar agora](https://stride-orpin-ten.vercel.app/demo)**: abre um workspace só seu, já com exemplos, sem cadastro. Ele é apagado depois de 24 horas.
 
 ## Metodologias suportadas
 
@@ -16,7 +16,7 @@ Plataforma de gestão de projetos moderna com suporte a múltiplas metodologias 
 | 🧩 **Business Canvas** | 9 blocos do Business Model Canvas com sticky notes |
 | 🔄 **Retrospectiva** | Start/Stop/Continue com votação e exportação de ações |
 
-## Features
+## Recursos
 
 - **Quadro** com arrastar e soltar por mouse, toque ou teclado, e ordem salva
 - **Vista de lista** com agrupamento
@@ -66,7 +66,7 @@ yarn typecheck
 yarn test   # usa o banco local de TEST_DATABASE_URL, apagado a cada execução
 ```
 
-## Credenciais demo
+## Conta criada pelo seed
 
 | Usuário | E-mail | Senha |
 |---|---|---|

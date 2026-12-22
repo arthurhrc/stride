@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { ApiError, errorResponse, readBody } from "@/lib/api";
 import { startSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isRateLimited } from "@/lib/rate-limit";
+import { clientIp, isRateLimited } from "@/lib/rate-limit";
 import * as schemas from "@/lib/schemas";
 
 // Comparado quando o e-mail não existe, para o tempo de resposta não revelar quem tem conta.
@@ -14,8 +14,7 @@ export async function POST(req: NextRequest) {
     const { email, password } = await readBody(req, schemas.login);
     const normalized = email.toLowerCase();
 
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
-    if (isRateLimited(`login:${ip}:${normalized}`, 10, 15 * 60 * 1000)) {
+    if (isRateLimited(`login:${clientIp(req)}:${normalized}`, 10, 15 * 60 * 1000)) {
       throw new ApiError(429, "Muitas tentativas. Aguarde alguns minutos e tente de novo.");
     }
 
