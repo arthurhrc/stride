@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const PUBLIC_PAGES = ["/", "/login", "/register"];
+const PUBLIC_PAGES = ["/", "/login", "/register", "/demo"];
 
 /**
  * Primeira barreira: só olha se o cookie existe. A validade da sessão é checada no servidor,

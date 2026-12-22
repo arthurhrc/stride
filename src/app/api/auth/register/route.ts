@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { ApiError, errorResponse, readBody } from "@/lib/api";
 import { startSession } from "@/lib/auth";
+import { isDemoEmail } from "@/lib/demo";
 import { prisma } from "@/lib/prisma";
 import * as schemas from "@/lib/schemas";
 import { defaultSpaceContent } from "@/lib/space-defaults";
@@ -12,6 +13,7 @@ export async function POST(req: NextRequest) {
   try {
     const { name, email, password, workspaceName } = await readBody(req, schemas.register);
 
+    if (isDemoEmail(email)) throw new ApiError(400, "Use um e-mail válido");
     if (await prisma.user.findUnique({ where: { email } })) {
       throw new ApiError(409, "E-mail já cadastrado");
     }

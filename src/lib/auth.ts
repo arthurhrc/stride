@@ -31,9 +31,9 @@ export async function getSession() {
 }
 
 /** Cria a sessão e grava o cookie na resposta. */
-export async function startSession(res: NextResponse, userId: string) {
+export async function startSession(res: NextResponse, userId: string, durationMs = SESSION_DURATION_MS) {
   const token = crypto.randomUUID() + "-" + Date.now().toString(36);
-  const expiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+  const expiresAt = new Date(Date.now() + durationMs);
   await prisma.session.create({ data: { userId, token, expiresAt } });
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,

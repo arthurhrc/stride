@@ -65,6 +65,9 @@ export default function LandingPage() {
             Criar conta grátis
             <ArrowRight className="h-4 w-4" />
           </Link>
+          <Link href="/demo" className="ml-3 inline-flex items-center rounded-xl border border-white/20 px-8 py-4 text-base font-semibold text-white hover:bg-white/10 transition-colors">
+            Testar agora
+          </Link>
 
           <div className="mt-6 flex items-center justify-center gap-6 text-sm text-gray-500">
             {["Grátis para sempre", "Sem cartão de crédito", "Setup em 2 minutos"].map((t) => (
