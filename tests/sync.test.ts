@@ -22,7 +22,9 @@ describe("sincronização do espaço", () => {
     const first = await read(mine.space.id);
     expect(first.status).toBe(200);
     expect((await first.json()).lists[0].tasks).toHaveLength(1);
-    expect((await read(mine.space.id, first.headers.get("ETag")!)).status).toBe(304);
+    const etag = first.headers.get("ETag")!;
+    expect((await read(mine.space.id, etag)).status).toBe(304);
+    expect((await read(mine.space.id, `W/${etag}`)).status).toBe(304);
   });
 
   it("percebe mudança em qualquer parte do espaço", async () => {
