@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import type { SpaceSummary } from "@/types";
 import { WorkspaceShell } from "./workspace-shell";
 
 interface Props {
@@ -32,7 +33,7 @@ export default async function WorkspaceLayout({ children, params }: Props) {
       user={user}
       workspaces={allWorkspaces}
       currentWorkspace={workspace}
-      spaces={workspace.spaces}
+      spaces={workspace.spaces as SpaceSummary[]}
     >
       {children}
     </WorkspaceShell>

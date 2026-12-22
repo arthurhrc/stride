@@ -100,3 +100,21 @@ export const register = z.object({
   password: z.string().min(6).max(100),
   workspaceName: z.string().trim().min(2).max(80),
 });
+
+export const updateSpace = createSpace.omit({ workspaceSlug: true }).extend({
+  icon: z.string().min(1).max(16),
+  color,
+  methodologyType: methodology,
+}).partial();
+
+const status = z.object({
+  name: text(40),
+  color,
+  type: z.enum(["not_started", "active", "done"]),
+});
+export const createStatus = status.extend({ spaceId: id });
+export const updateStatus = status.extend({ beforeId: id }).partial();
+
+export const updateList = z.object({ name: text(80) });
+export const createWorkspace = z.object({ name: z.string().trim().min(2).max(80) });
+export const addMember = z.object({ email: z.string().trim().toLowerCase().pipe(z.email()) });

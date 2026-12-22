@@ -63,6 +63,8 @@ export default async function SpacePage({ params }: Props) {
     <SpaceClient
       // Datas viram texto, o mesmo formato que a API devolve ao navegador.
       space={JSON.parse(JSON.stringify(spaceData)) as SpaceWithData}
+      workspaceSlug={workspaceId}
+      isOwner={space.workspace.members[0].role === "owner"}
       currentUser={currentUser}
       members={members}
     />

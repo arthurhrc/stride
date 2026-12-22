@@ -6,7 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, Plus, LogOut, LayoutGrid, X, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
-import { CreateSpaceDialog } from "@/components/sidebar/create-space-dialog";
+import { CreateSpaceDialog } from "@/components/space/create-space-dialog";
+import { CreateWorkspaceDialog } from "@/components/workspace/create-workspace-dialog";
 import { useTheme } from "@/components/theme/theme-provider";
 import type { WorkspaceSummary, SpaceSummary } from "@/types";
 
@@ -22,6 +23,7 @@ export function Sidebar({ user, workspaces, currentWorkspace, spaces, onNavigate
   const router = useRouter();
   const pathname = usePathname();
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [createWorkspaceOpen, setCreateWorkspaceOpen] = useState(false);
   const [createSpaceOpen, setCreateSpaceOpen] = useState(false);
   const { theme, toggle } = useTheme();
 
@@ -81,7 +83,9 @@ export function Sidebar({ user, workspaces, currentWorkspace, spaces, onNavigate
               </Link>
             ))}
             <div className="border-t border-gray-100 dark:border-gray-700">
-              <button className="flex w-full items-center gap-2 rounded-b-xl px-3 py-2 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700">
+              <button
+                onClick={() => { setWorkspaceOpen(false); setCreateWorkspaceOpen(true); }}
+                className="flex min-h-11 w-full items-center gap-2 rounded-b-xl px-3 py-2 text-xs text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700">
                 <Plus className="h-3.5 w-3.5" /> Novo workspace
               </button>
             </div>
@@ -134,8 +138,9 @@ export function Sidebar({ user, workspaces, currentWorkspace, spaces, onNavigate
         </div>
       </nav>
 
+      {createWorkspaceOpen && <CreateWorkspaceDialog onClose={() => { setCreateWorkspaceOpen(false); onNavigate(); }} />}
       {createSpaceOpen && (
-        <CreateSpaceDialog workspaceSlug={currentWorkspace.slug} onClose={() => setCreateSpaceOpen(false)} />
+        <CreateSpaceDialog workspaceSlug={currentWorkspace.slug} onClose={() => { setCreateSpaceOpen(false); onNavigate(); }} />
       )}
 
       <div className="border-t border-gray-100 dark:border-gray-800 p-2">

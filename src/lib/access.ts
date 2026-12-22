@@ -90,3 +90,23 @@ export async function assertSprintInSpace(spaceId: string, id: string | null | u
   if (!sprint) throw new ApiError(400, "Sprint inválido");
   if (sprint.status === "completed") throw new ApiError(400, "Esse sprint já foi encerrado");
 }
+
+export async function requireStatus(userId: string, id: string) {
+  const status = await prisma.taskStatus.findFirst({ where: { id, space: memberOf(userId) } });
+  if (!status) throw notFound();
+  return status;
+}
+
+export async function requireMembership(userId: string, workspaceId: string) {
+  const membership = await prisma.workspaceMember.findUnique({
+    where: { userId_workspaceId: { userId, workspaceId } },
+  });
+  if (!membership) throw notFound();
+  return membership;
+}
+
+export async function requireOwner(userId: string, workspaceId: string) {
+  const membership = await requireMembership(userId, workspaceId);
+  if (membership.role !== "owner") throw new ApiError(403, "Só quem é dono do workspace pode fazer isso");
+  return membership;
+}

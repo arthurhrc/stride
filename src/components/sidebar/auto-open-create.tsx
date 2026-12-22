@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { CreateSpaceDialog } from "@/components/sidebar/create-space-dialog";
+import { CreateSpaceDialog } from "@/components/space/create-space-dialog";
 import type { MethodologyType } from "@/types";
 
 interface Props {

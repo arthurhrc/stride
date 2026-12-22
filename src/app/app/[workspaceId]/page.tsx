@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AutoOpenCreate } from "@/components/sidebar/auto-open-create";
 import { getMethodology } from "@/lib/methodologies";
+import { MembersSection } from "@/components/workspace/members-section";
+import { userSummary } from "@/lib/queries";
 import { MenuButton } from "./workspace-shell";
 import type { MethodologyType } from "@/types";
 
@@ -27,7 +29,10 @@ export default async function WorkspaceHomePage({ params, searchParams }: Props)
       spaces: {
         orderBy: { createdAt: "asc" },
       },
-      members: { include: { user: { select: { id: true, name: true, avatarColor: true } } } },
+      members: {
+        orderBy: { joinedAt: "asc" },
+        select: { role: true, user: userSummary },
+      },
     },
   });
   if (!workspace) notFound();
@@ -70,7 +75,17 @@ export default async function WorkspaceHomePage({ params, searchParams }: Props)
             </div>
           </Link>
         ))}
+        {totalSpaces === 0 && (
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            Nenhum espaço ainda.{" "}
+            <Link href={`/app/${workspaceId}/welcome`} className="font-medium text-violet-600 hover:underline dark:text-violet-400">
+              Escolher uma metodologia
+            </Link>
+          </p>
+        )}
       </div>
+
+      <MembersSection workspaceId={workspace.id} currentUserId={session.user.id} members={workspace.members} />
     </div>
   );
 }
