@@ -46,18 +46,29 @@ Plataforma de gestão de projetos moderna com suporte a múltiplas metodologias 
 
 ## Rodando localmente
 
+Requer Node 20.19+ (ou 22.12+), Yarn 1 e um PostgreSQL, local ou do [Neon](https://neon.tech).
+
 ```bash
 git clone https://github.com/arthurhrc/stride.git
 cd stride
+cp .env.example .env   # ajuste DATABASE_URL e DIRECT_URL
 yarn install
-cp .env.example .env
-# Edite .env com sua DATABASE_URL e DIRECT_URL do Neon (neon.tech)
-yarn prisma generate
-node_modules/.bin/tsx prisma/seed.ts
+yarn db:migrate
+yarn db:seed           # apaga o banco e cria os dados de demonstração
 yarn dev
 ```
 
 Acesse: <http://localhost:3000>
+
+## Qualidade
+
+```bash
+yarn lint
+yarn typecheck
+yarn test   # usa o banco local de TEST_DATABASE_URL, apagado a cada execução
+```
+
+O CI roda essas verificações e o build em todo pull request.
 
 ## Credenciais demo
 
